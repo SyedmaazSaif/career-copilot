@@ -1,6 +1,15 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **Scan-page visibility + stale-job cleanup** — the Jobs page now shows the
+  target companies by name ("Tracking N target companies: …") and friendly names
+  in the live "Scanning your sources" line (mapping the internal
+  `company:ats:slug` keys to company names). Also, the job list now hides
+  "Sourced" postings older than 30 days by default (new `hide_stale` query
+  param, default on, with a checkbox on the Jobs page to show them again).
+  Verified live against the real DB: 8,194 non-closed jobs → 6,825 with old
+  postings hidden (1,369 old Sourced postings hidden). 92 tests pass;
+  `npm run build` succeeds.
 - **Resume AI model choice + DeepSeek model-name fix** — the resume upload now
   lets the user pick which AI reads it (Ollama / DeepSeek / Custom), defaults to
   the Settings choice, and when that model isn't ready shows the real error plus

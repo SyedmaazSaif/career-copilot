@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from .. import keywords, scan_manager
@@ -359,6 +359,9 @@ def list_jobs(
     all_categories: bool = Query(
         False, description="ignore the saved category filter"
     ),
+    hide_stale: bool = Query(
+        True, description="hide Sourced postings older than max_age_days"
+    ),
     limit: int = 500,
 ):
     q = select(Job)
@@ -370,6 +373,21 @@ def list_jobs(
         # they must never clutter a plain "show me my jobs" list. A caller
         # that wants them back can still ask with stage="Closed" explicitly.
         q = q.where(Job.stage != "Closed")
+    if hide_stale:
+        # Postings older than max_age_days are more likely to be ghost jobs than
+        # live openings. Hide only "Sourced" (not-yet-applied) ones so the list
+        # stays clean; the user's applied pipeline is never touched.
+        config = db.get(SearchConfig, 1)
+        max_age = config.max_age_days if config and config.max_age_days else 30
+        if max_age > 0:
+            cutoff = datetime.utcnow() - timedelta(days=max_age)
+            q = q.where(
+                or_(
+                    Job.stage != "Sourced",
+                    Job.posted_at.is_(None),
+                    Job.posted_at >= cutoff,
+                )
+            )
     if source:
         q = q.where(Job.source == source)
     if min_score:

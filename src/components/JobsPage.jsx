@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
 import Kanban from "./Kanban.jsx";
 import JobsTable from "./JobsTable.jsx";
@@ -25,6 +25,8 @@ export default function JobsPage() {
   const [showAddUrl, setShowAddUrl] = useState(false);
   const [addUrl, setAddUrl] = useState("");
   const [addingUrl, setAddingUrl] = useState(false);
+  const [companies, setCompanies] = useState([]);
+  const [hideStale, setHideStale] = useState(true);
   const wasRunning = useRef(false);
   const poll = useRef(null);
 
@@ -65,6 +67,12 @@ export default function JobsPage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Target companies (the separate "employers" list) — fetched so the scan
+  // page can show them by name instead of hiding them behind technical keys.
+  useEffect(() => {
+    api.get("/api/settings/companies").then(setCompanies).catch(() => {});
   }, []);
 
   // poll while a scan is running
@@ -117,6 +125,16 @@ export default function JobsPage() {
       ? Object.values(run.source_counts).reduce((a, b) => a + b, 0)
       : 0;
 
+  const companyLabel = useMemo(() => {
+    const m = {};
+    for (const c of companies || []) {
+      if (c.ats && c.slug) m[`company:${c.ats}:${c.slug}`] = c.name;
+    }
+    return m;
+  }, [companies]);
+  const friendlySource = (s) => companyLabel[s] || s;
+  const enabledCompanies = (companies || []).filter((c) => c.enabled);
+
   return (
     <div className="page page-wide">
       <header className="page-head">
@@ -164,7 +182,7 @@ export default function JobsPage() {
               <span className="mono scan-sources">
                 {"  "}
                 {Object.entries(run.source_counts)
-                  .map(([s, n]) => `${s} ${n}`)
+                  .map(([s, n]) => `${friendlySource(s)} ${n}`)
                   .join("  ·  ")}
               </span>
             )}
@@ -194,6 +212,42 @@ export default function JobsPage() {
         <div className="banner error">Last scan failed: {run.error}</div>
       )}
 
+      <div
+        className="page-meta"
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: 16,
+          margin: "4px 0 8px",
+          flexWrap: "wrap",
+        }}
+      >
+        {enabledCompanies.length > 0 && (
+          <span className="muted" style={{ fontSize: 13, flex: 1, minWidth: 260 }}>
+            Tracking {enabledCompanies.length} target companies:{" "}
+            <span className="mono">{enabledCompanies.map((c) => c.name).join(", ")}</span>
+          </span>
+        )}
+        <label
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: 13,
+            cursor: "pointer",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={hideStale}
+            onChange={(e) => setHideStale(e.target.checked)}
+          />
+          Hide postings older than 30 days
+        </label>
+      </div>
+
       <div className="section-tabs">
         {SUBVIEWS.map((v) => (
           <button
@@ -211,6 +265,7 @@ export default function JobsPage() {
           <Kanban
             key={`k-${dataVersion}`}
             scanAt={!running && run?.status === "done" ? run.started_at : null}
+            hideStale={hideStale}
             onOpen={setSelectedId}
             onChanged={() => setDataVersion((v) => v + 1)}
           />
@@ -221,6 +276,7 @@ export default function JobsPage() {
             onOpen={setSelectedId}
             newOnly={tableNewOnly}
             onNewOnlyChange={setTableNewOnly}
+            hideStale={hideStale}
           />
         )}
         {subview === "analytics" && <Analytics key={`a-${dataVersion}`} />}

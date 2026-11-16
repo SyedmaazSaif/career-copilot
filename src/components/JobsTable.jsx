@@ -25,7 +25,7 @@ function fmtSalary(job) {
 
 // newOnly is owned by JobsPage so the post-scan banner can switch to this view
 // with the filter already on.
-export default function JobsTable({ onOpen, newOnly, onNewOnlyChange }) {
+export default function JobsTable({ onOpen, newOnly, onNewOnlyChange, hideStale }) {
   const [jobs, setJobs] = useState(null);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
@@ -45,10 +45,14 @@ export default function JobsTable({ onOpen, newOnly, onNewOnlyChange }) {
   useEffect(() => {
     setJobs(null);
     api
-      .get(`/api/jobs?limit=1000${newOnly ? "&new_only=true" : ""}`)
+      .get(
+        `/api/jobs?limit=1000${newOnly ? "&new_only=true" : ""}${
+          hideStale ? "" : "&hide_stale=false"
+        }`
+      )
       .then(setJobs)
       .catch((e) => setError(e.message));
-  }, [newOnly]);
+  }, [newOnly, hideStale]);
 
   async function remove(e, job) {
     e.stopPropagation(); // the row itself opens the job

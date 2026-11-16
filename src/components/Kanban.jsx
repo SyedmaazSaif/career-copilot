@@ -41,7 +41,7 @@ function fmtSalary(job) {
   return k(hi || lo);
 }
 
-export default function Kanban({ onOpen, onChanged, scanAt }) {
+export default function Kanban({ onOpen, onChanged, scanAt, hideStale }) {
   const [jobs, setJobs] = useState(null);
   const [error, setError] = useState(null);
   const [overStage, setOverStage] = useState(null);
@@ -50,7 +50,7 @@ export default function Kanban({ onOpen, onChanged, scanAt }) {
 
   async function load() {
     try {
-      setJobs(await api.get("/api/jobs?limit=1000"));
+      setJobs(await api.get(`/api/jobs?limit=1000${hideStale ? "" : "&hide_stale=false"}`));
       setError(null);
     } catch (err) {
       setError(err.message);
@@ -58,7 +58,7 @@ export default function Kanban({ onOpen, onChanged, scanAt }) {
   }
   useEffect(() => {
     load();
-  }, []);
+  }, [hideStale]);
 
   // Not dependent on any closed-over `jobs`: the optimistic update uses the
   // functional setState form, so it always sees the latest board.
