@@ -1,5 +1,7 @@
 /* career-copilot — claymorphism UI. Soft 3D pastel clay on a light ground. */
 :root {
+  color-scheme: light;
+
   /* Text */
   --ink: #2a2350;          /* deep plum — primary text */
   --slate-muted: #5f5a7a;  /* secondary text */
@@ -166,11 +168,33 @@ body {
 .sidebar-foot {
   margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   font-size: 11.5px;
   color: var(--slate-muted);
   padding: 0 6px;
+}
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.theme-toggle:hover {
+  border-color: var(--petrol);
+}
+.theme-glyph {
+  font-size: 12px;
+  line-height: 1;
 }
 .status-dot {
   width: 8px;
@@ -2239,4 +2263,97 @@ body.dragging-cursor * {
   margin: 0 0 10px;
   font-size: 13px;
   color: var(--amber);
+}
+
+/* ================= Dark theme =================
+   Same clay look on dark surfaces. Activated by data-theme="dark" on <html>,
+   which index.html sets before first paint (system preference by default; a
+   sidebar toggle then overrides it). */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Text */
+  --ink: #ece9f7;
+  --slate-muted: #a9a2c4;
+
+  /* Surfaces */
+  --steel: #17132b;
+  --panel: #221c3a;
+  --panel-strong: #2b2447;
+  --panel-solid: #221c3a;
+  --glass-border: #362e56;
+  --glass-blur: none;
+
+  /* Accents. Petrol brightens for text/links; the three white-on-petrol
+     badges are re-darkened below so their white text keeps contrast. */
+  --petrol: #a78bfa;
+  --amber: #f4b45a;
+  --rose: #f2798c;
+
+  /* Pastel tints → deep clay tints */
+  --petrol-tint: #2d2450;
+  --petrol-tint-2: #342a5c;
+  --amber-tint: #3a2c16;
+  --rose-tint: #3a1f26;
+
+  /* Lines */
+  --line: #2f2850;
+  --line-strong: #3a3160;
+
+  /* Clay shadows: dark inner shade + faint light rim (no white clay glow) */
+  --shadow:
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.04),
+    inset -3px -3px 6px rgba(0, 0, 0, 0.45),
+    0 8px 20px rgba(0, 0, 0, 0.35);
+  --shadow-sm:
+    inset 1px 1px 2px rgba(255, 255, 255, 0.05),
+    inset -2px -2px 4px rgba(0, 0, 0, 0.4),
+    0 4px 10px rgba(0, 0, 0, 0.3);
+  --shadow-press:
+    inset 3px 3px 6px rgba(0, 0, 0, 0.5),
+    inset -2px -2px 4px rgba(255, 255, 255, 0.04);
+}
+
+/* Details that were hard-coded light in the clay skin. */
+[data-theme="dark"] .sidebar {
+  background: rgba(23, 19, 43, 0.55);
+}
+[data-theme="dark"] .kan-col {
+  background: rgba(34, 28, 58, 0.6);
+}
+[data-theme="dark"] .nav-item.active {
+  box-shadow:
+    inset 1px 1px 2px rgba(255, 255, 255, 0.06),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.5);
+}
+[data-theme="dark"] input,
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+  box-shadow:
+    inset 2px 2px 5px rgba(0, 0, 0, 0.35),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.04);
+}
+[data-theme="dark"] input:focus,
+[data-theme="dark"] textarea:focus,
+[data-theme="dark"] select:focus {
+  box-shadow:
+    inset 2px 2px 5px rgba(0, 0, 0, 0.35),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.04),
+    0 0 0 3px rgba(167, 139, 250, 0.28);
+}
+[data-theme="dark"] .update-banner code {
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.35);
+}
+[data-theme="dark"] .update-cmd-box {
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.3);
+}
+[data-theme="dark"] .link-row-url {
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.3);
+}
+/* White text on the violet badges stays readable: re-darken the fill. */
+[data-theme="dark"] .stage-offer,
+[data-theme="dark"] .stage-choice.active,
+[data-theme="dark"] .setup-step.done .setup-icon {
+  background: #6d4fd6;
+  border-color: #6d4fd6;
 }

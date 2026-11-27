@@ -12,6 +12,34 @@ const NAV = [
   { id: "settings", label: "Settings" },
 ];
 
+const THEME_KEY = "cc-theme";
+const THEME_ORDER = ["system", "light", "dark"];
+const THEME_META = {
+  system: { glyph: "◐", label: "Auto" },
+  light: { glyph: "☀", label: "Light" },
+  dark: { glyph: "☾", label: "Dark" },
+};
+
+function initialTheme() {
+  try {
+    const m = localStorage.getItem(THEME_KEY);
+    return THEME_ORDER.includes(m) ? m : "system";
+  } catch {
+    return "system";
+  }
+}
+
+function resolveTheme(mode) {
+  if (mode === "light" || mode === "dark") return mode;
+  try {
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  } catch {
+    return "light";
+  }
+}
+
 export default function App() {
   const [view, setView] = useState("profile");
   const [online, setOnline] = useState(null); // null=checking, true, false
@@ -23,6 +51,34 @@ export default function App() {
   const [updating, setUpdating] = useState(false);
   const [updateError, setUpdateError] = useState(null);
   const [updateDismissed, setUpdateDismissed] = useState(false);
+  const [theme, setTheme] = useState(initialTheme);
+
+  // Apply the chosen theme and follow the OS when set to Auto. The inline
+  // script in index.html already set data-theme before first paint; this keeps
+  // it in sync as the toggle or the OS preference changes.
+  useEffect(() => {
+    const apply = () =>
+      document.documentElement.setAttribute("data-theme", resolveTheme(theme));
+    apply();
+    if (theme !== "system") return;
+    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!mq) return;
+    const onChange = () => apply();
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, [theme]);
+
+  function cycleTheme() {
+    setTheme((m) => {
+      const next = THEME_ORDER[(THEME_ORDER.indexOf(m) + 1) % THEME_ORDER.length];
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch {
+        /* ignore — theme just won't persist this session */
+      }
+      return next;
+    });
+  }
 
   // Keep checking the backend, not just once at launch. After the laptop wakes
   // from sleep (or the window is reopened) the backend can be briefly away
@@ -120,6 +176,17 @@ export default function App() {
           ))}
         </nav>
         <div className="sidebar-foot">
+          <button
+            className="theme-toggle"
+            onClick={cycleTheme}
+            title="Switch theme: Auto / Light / Dark"
+            aria-label={`Theme: ${THEME_META[theme].label}`}
+          >
+            <span className="theme-glyph" aria-hidden="true">
+              {THEME_META[theme].glyph}
+            </span>
+            <span className="mono">{THEME_META[theme].label}</span>
+          </button>
           <span className={`status-dot ${online === true ? "ok" : online === false ? "error" : "pending"}`} />
           <span className="mono">
             {online === true ? "backend online" : online === false ? "backend offline" : "connecting"}

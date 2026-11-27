@@ -1,6 +1,16 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **Dark mode** — added a dark clay theme for the main app (Profile / Jobs /
+  Settings) with a sidebar toggle that cycles Auto → Light → Dark. Auto follows
+  the OS `prefers-color-scheme`, the choice is stored in `localStorage`, and an
+  inline script in `index.html` sets the theme before first paint (no light
+  flash). The dark palette is `[data-theme="dark"]` overrides of the existing
+  CSS tokens; the light theme is unchanged. Contrast verified by script: ink
+  11.9–15.1:1, muted 6.0–7.4:1, petrol text 5.0–6.6:1, white-on-violet badge
+  5.6:1, amber 7.4–8.9:1, rose 5.6–6.1:1 (all ≥ 4.5:1). `npm run build`
+  succeeds; 97 Python tests pass. The actual look, toggle cycle and persistence
+  need a real app launch (see Partial).
 - **GCC job-portal directory** — added a built-in "GCC job portals" panel in
   Settings listing all 28 Gulf portals (name, country, focus) with an Open
   button per portal. These are one-click shortcuts, not scanner sources: most
@@ -121,6 +131,10 @@
   weighting, dedup and the auto-growing registry are unit-tested.
 
 ## Partial / unproven
+- **Dark mode (look + toggle)** — verified by build + contrast script only;
+  the real look on dark surfaces, the Auto/Light/Dark toggle cycle, and
+  `localStorage` persistence need a real app launch to confirm. The separate
+  "Apply" helper window is intentionally still light.
 - **GCC job-portal panel** — verified by unit test + build + import only; the
   actual list and Open buttons need a real app launch to click through, and the
   portal URLs are a hand-curated directory (not all verified live).
