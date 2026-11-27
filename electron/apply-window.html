@@ -3,10 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <title>Apply</title>
+    <script>
+      // Match the main app's theme (same localStorage key) before first paint.
+      // Falls back to the OS preference when no choice has been saved yet.
+      (function () {
+        try {
+          var mode = localStorage.getItem("cc-theme") || "system";
+          var dark =
+            mode === "dark" ||
+            (mode === "system" &&
+              window.matchMedia &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+        } catch (e) {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -160,6 +177,56 @@
       .import-status { font-size: 12px; padding: 0 2px 8px; display: none; }
       .import-status.ok { display: block; color: var(--petrol); }
       .import-status.err { display: block; color: var(--rose); }
+
+      /* ---------------- dark theme ---------------- */
+      [data-theme="dark"] {
+        --ink: #ece9f7;
+        --steel: #17132b;
+        --sidebar-bg: #1d1833;
+        --petrol: #a78bfa;
+        --slate-muted: #a9a2c4;
+        --rose: #f2798c;
+        --line: rgba(169, 162, 196, 0.22);
+      }
+      [data-theme="dark"] .tab:hover { background: rgba(255, 255, 255, 0.06); }
+      [data-theme="dark"] .tab.active {
+        background: #221c3a;
+        box-shadow:
+          inset 1px 1px 2px rgba(255, 255, 255, 0.05),
+          inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.5),
+          0 3px 8px rgba(0, 0, 0, 0.35);
+      }
+      [data-theme="dark"] .tab .close:hover { background: rgba(255, 255, 255, 0.10); }
+      [data-theme="dark"] .toolbar { background: #1d1833; }
+      [data-theme="dark"] .sbtn,
+      [data-theme="dark"] .tbtn,
+      [data-theme="dark"] .save,
+      [data-theme="dark"] .start input,
+      [data-theme="dark"] .tile,
+      [data-theme="dark"] .logins-panel,
+      [data-theme="dark"] .login-del {
+        background: #221c3a;
+      }
+      [data-theme="dark"] .sbtn:hover,
+      [data-theme="dark"] .tbtn:hover,
+      [data-theme="dark"] .save:hover,
+      [data-theme="dark"] .addr:focus {
+        background: #2b2447;
+      }
+      [data-theme="dark"] .login-del:hover { background: #3a1f26; }
+      [data-theme="dark"] .fill,
+      [data-theme="dark"] .autofill {
+        color: #b3a6ff;
+        border-color: #a78bfa;
+      }
+      [data-theme="dark"] .fav,
+      [data-theme="dark"] .open-ext {
+        background: #6d4fd6;
+        border-color: #6d4fd6;
+      }
+      [data-theme="dark"] .logins-panel {
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+      }
     </style>
   </head>
   <body>

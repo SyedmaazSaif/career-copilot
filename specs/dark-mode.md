@@ -18,8 +18,12 @@ overridden with a small sidebar toggle.
   three white-on-violet badges (`.stage-offer`, `.stage-choice.active`,
   `.setup-step.done .setup-icon`) are re-darkened so their white text keeps
   ≥ 4.5:1 contrast.
-- The separate "Apply" helper window (`electron/apply-window.html`) is out of
-  scope for this change; it stays light (see HONESTY.md).
+- The separate "Apply" helper window (`electron/apply-window.html`) is also
+  themed now: it reads the same `cc-theme` key (OS fallback) and has its own
+  `[data-theme="dark"]` overrides.
+- Fonts: both windows load the same three fonts (Fredoka, Nunito, JetBrains
+  Mono); dark mode changes no font tokens, so text renders identically in both
+  themes.
 
 ## What changed
 - `src/styles.css` — `color-scheme: light` on `:root`; dark token overrides and

@@ -11,6 +11,13 @@
   5.6:1, amber 7.4–8.9:1, rose 5.6–6.1:1 (all ≥ 4.5:1). `npm run build`
   succeeds; 97 Python tests pass. The actual look, toggle cycle and persistence
   need a real app launch (see Partial).
+- **Apply window dark theme + fonts** — the "Apply" helper window now reads the
+  same `cc-theme` key (falls back to the OS) and has `[data-theme="dark"]`
+  overrides for its own clay chrome. Added JetBrains Mono to its Google Fonts
+  link so the address bar matches the main app; both windows now load the same
+  three fonts (Fredoka, Nunito, JetBrains Mono), and the dark theme changes no
+  font tokens, so fonts are identical in light and dark. Both inline scripts
+  pass `node --check`; build and 97 tests still pass.
 - **GCC job-portal directory** — added a built-in "GCC job portals" panel in
   Settings listing all 28 Gulf portals (name, country, focus) with an Open
   button per portal. These are one-click shortcuts, not scanner sources: most
@@ -133,8 +140,8 @@
 ## Partial / unproven
 - **Dark mode (look + toggle)** — verified by build + contrast script only;
   the real look on dark surfaces, the Auto/Light/Dark toggle cycle, and
-  `localStorage` persistence need a real app launch to confirm. The separate
-  "Apply" helper window is intentionally still light.
+  `localStorage` persistence need a real app launch to confirm (both the main
+  app and the Apply window).
 - **GCC job-portal panel** — verified by unit test + build + import only; the
   actual list and Open buttons need a real app launch to click through, and the
   portal URLs are a hand-curated directory (not all verified live).
