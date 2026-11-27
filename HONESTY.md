@@ -1,6 +1,14 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **GCC job-portal directory** — added a built-in "GCC job portals" panel in
+  Settings listing all 28 Gulf portals (name, country, focus) with an Open
+  button per portal. These are one-click shortcuts, not scanner sources: most
+  of the boards block automated access, so the app never tries to bypass them.
+  Also scrubbed the user's real name from a code comment and a HONESTY.md note
+  (replaced with a generic example). `tests/test_portals.py` passes;
+  `npm run build` succeeds; `backend.main` imports cleanly. The panel itself
+  needs a real app launch to click through (see Partial).
 - **Scan-page visibility + stale-job cleanup** — the Jobs page now shows the
   target companies by name ("Tracking N target companies: …") and friendly names
   in the live "Scanning your sources" line (mapping the internal
@@ -64,7 +72,7 @@
   same ingest path, so they are tagged too. Full suite now 70 tests pass;
   `npm run build` succeeds; `backend.main` imports cleanly.
 - **CV output** — generated on a throwaway DB with a fake profile: filename
-  `Syed_Maaz_Saif_Product_Manager.pdf`, PDF + Word copy both written to the
+  `Firstname_Lastname_Product_Manager.pdf`, PDF + Word copy both written to the
   chosen `cv_folder`, PDF text extractable (ATS-safe).
 - **Cover letters + screener answers** — fact-based, cover letter saved as PDF.
 - **Follow-up assistant** — returns only "Applied" jobs with no reply after 5
@@ -113,6 +121,9 @@
   weighting, dedup and the auto-growing registry are unit-tested.
 
 ## Partial / unproven
+- **GCC job-portal panel** — verified by unit test + build + import only; the
+  actual list and Open buttons need a real app launch to click through, and the
+  portal URLs are a hand-curated directory (not all verified live).
 - **AI provider (end-to-end)** — the DeepSeek client is unit-tested with mocked
   HTTP, but a real DeepSeek/Custom API call, and the Settings key-save flow
   (safeStorage → backend restart → config re-read), need a real app launch with

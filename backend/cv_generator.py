@@ -182,7 +182,7 @@ def verify_cv(cv_data: dict, data: dict) -> list[str]:
 
 
 def _title_slug(text: str, fallback: str = "CV") -> str:
-    """'Syed maaz saif' -> 'Syed_Maaz_Saif'; Title Case, words joined with _."""
+    """'first last' -> 'First_Last'; Title Case, words joined with _."""
     s = re.sub(r"[^A-Za-z0-9]+", " ", (text or "").strip()).title()
     return "_".join(s.split()) or fallback
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import CustomSources from "./CustomSources.jsx";
+import Portals from "./Portals.jsx";
 import DismissedJobs from "./DismissedJobs.jsx";
 import AiStatus from "./AiStatus.jsx";
 import AiProvider from "./AiProvider.jsx";
@@ -488,6 +489,8 @@ export default function SettingsPage() {
       </div>
 
       <CustomSources />
+
+      <Portals />
 
       <DismissedJobs />
     </div>

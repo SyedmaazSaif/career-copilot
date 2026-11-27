@@ -1565,6 +1565,55 @@ body.dragging-cursor * {
     grid-template-columns: 1fr 1fr;
   }
 }
+.portal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.portal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+.portal-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.portal-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.portal-country {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--petrol);
+  background: var(--petrol-tint);
+  border: 1px solid rgba(109, 79, 214, 0.25);
+  border-radius: 20px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.portal-focus {
+  flex: 1;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--slate-muted);
+  line-height: 1.4;
+}
+@media (max-width: 720px) {
+  .portal-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
 
 /* ================= Phase 2.6 (AI, sources, work type, CV) ================= */
 .head-actions {
