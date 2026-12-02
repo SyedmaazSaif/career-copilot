@@ -11,6 +11,11 @@ const FIELDS = [
   { name: "portfolio", label: "Portfolio", group: "Links" },
   { name: "summary", label: "Professional summary", group: "Summary", textarea: true },
   {
+    name: "availability",
+    label: "Line under your contact details (optional, e.g. “Open to remote roles and relocation”)",
+    group: "Summary",
+  },
+  {
     name: "work_authorization",
     label: "Work authorization",
     group: "Job search",

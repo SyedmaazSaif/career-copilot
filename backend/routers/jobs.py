@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -325,6 +326,32 @@ def follow_ups(db: Session = Depends(get_db)):
         )
     due.sort(key=lambda x: -x["days_since"])
     return due
+
+
+class BlockCompanyIn(BaseModel):
+    company: str = ""
+
+
+@router.post("/block-company")
+def block_company(payload: BlockCompanyIn, db: Session = Depends(get_db)):
+    """Never show this company again: add it to the scan's company block list
+    and remove its other not-yet-applied jobs. Applied jobs are never touched."""
+    name = (payload.company or "").strip()
+    if not name:
+        raise HTTPException(422, "company is required")
+    config = db.get(SearchConfig, 1)
+    if config is None:
+        raise HTTPException(409, "search settings not set up yet")
+    current = list(config.company_block_list or [])
+    if name.lower() not in {c.lower() for c in current}:
+        config.company_block_list = sorted(current + [name])
+        db.commit()
+    removed = 0
+    for j in db.scalars(select(Job).where(Job.stage == "Sourced")).all():
+        if (j.company or "").strip().lower() == name.lower():
+            _dismiss(j, db)
+            removed += 1
+    return {"blocked": name, "removed": removed}
 
 
 @router.get("/dismissed", response_model=list[DismissedJobOut])

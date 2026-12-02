@@ -38,7 +38,7 @@ from .title_expansions import expand_titles
 # the next app start. 4: arrangement and eligibility stopped being flat additive
 # points and instead lift a job in proportion to how well it already matches,
 # and role fit stopped awarding free points when there is no title to compare.
-SCORE_VERSION = 4
+SCORE_VERSION = 5  # 5: years-of-experience flag ignores company-age mentions
 
 W_SKILLS = 35
 W_ROLE = 25
@@ -504,12 +504,76 @@ def detect_regions(text: str) -> set[str]:
     return out
 
 
-_YEARS_REQ = re.compile(r"(\d{1,2})\+?\s*(?:years?|yrs?)", re.I)
+# "5+ years", "5-7 years", "5 to 7 yrs", "five years" are all candidate
+# mentions; only the ones about the CANDIDATE's experience count. Job posts also
+# say "we've been in business for 10 years" or "a 20-year track record" about
+# the company itself -- reading those as a requirement produced false red flags.
+_NUM_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+    "fifteen": 15, "twenty": 20,
+}
+_NUM = r"(\d{1,2}|" + "|".join(_NUM_WORDS) + r")"
+_YEARS_REQ = re.compile(
+    _NUM + r"\s*\+?\s*(?:(?:-|–|to)\s*" + _NUM + r"\s*\+?\s*)?(?:years?|yrs?)\b",
+    re.I,
+)
+# Words that tie the number to the person's experience.
+_EXP_AFTER = re.compile(
+    r"^[\s'’]*(?:of\s+)?(?:\w+\s+){0,4}?(?:experience|exp\b|work(?:ing)?\b|"
+    r"background|hands-on|in\s+(?:a\s+)?(?:product|similar|relevant|the|an?)\b)",
+    re.I,
+)
+_EXP_BEFORE = re.compile(
+    r"(?:experience|minimum(?:\s+of)?|at\s+least|requires?|required|you\s+have|"
+    r"you\s+bring|you'?ve|bring|must\s+have|with)\s*(?:of\s+)?(?:\w+\s+){0,2}$",
+    re.I,
+)
+# Words that make it about the company, its history or something else.
+_NOT_CANDIDATE = re.compile(
+    r"(?:in\s+business|been\s+(?:around|operating|serving|in)|founded|established|"
+    r"since\s+\d{4}|we\s+have|we'?ve|our\s+(?:company|team|firm|history)|"
+    r"company\s+(?:has|with)|firm\s+(?:has|with)|track\s+record\s+of\s+over|"
+    r"history|anniversary|old\b|warranty|contract\s+(?:term|length)|"
+    r"guarantee|of\s+age|years?\s+old|aged)",
+    re.I,
+)
+
+
+def _num(tok: str | None) -> int | None:
+    if not tok:
+        return None
+    tok = tok.lower()
+    return int(tok) if tok.isdigit() else _NUM_WORDS.get(tok)
+
+
+def _years_requirements(text: str) -> list[int]:
+    """Years-of-experience asked of the candidate, one per mention.
+
+    A range ("5-7 years") counts as its lower bound -- that is the minimum the
+    employer will accept. Mentions about the company itself are ignored.
+    """
+    text = text or ""
+    out: list[int] = []
+    for m in _YEARS_REQ.finditer(text):
+        lo = _num(m.group(1))
+        if lo is None or lo == 0 or lo > 25:
+            continue
+        before = text[max(0, m.start() - 60): m.start()]
+        after = text[m.end(): m.end() + 60]
+        # Look only inside the same sentence/bullet.
+        before = re.split(r"[.!?;\n•]", before)[-1]
+        after = re.split(r"[.!?;\n•]", after)[0]
+        if _NOT_CANDIDATE.search(before) or _NOT_CANDIDATE.search(after):
+            continue
+        if _EXP_AFTER.search(after) or _EXP_BEFORE.search(before):
+            out.append(lo)
+    return out
 
 
 def _max_years_required(text: str) -> int | None:
-    """The largest 'N+ years' requirement mentioned, or None."""
-    found = [int(m.group(1)) for m in _YEARS_REQ.finditer(text or "")]
+    """The largest years-of-experience requirement asked of the candidate."""
+    found = _years_requirements(text)
     return max(found) if found else None
 
 

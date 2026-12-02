@@ -35,6 +35,8 @@ class Profile(Base):
     linkedin: Mapped[str] = mapped_column(String, default="")
     portfolio: Mapped[str] = mapped_column(String, default="")
     summary: Mapped[str] = mapped_column(Text, default="")
+    # Optional line under the contact details, e.g. "Open to remote roles".
+    availability: Mapped[str] = mapped_column(String, default="")
 
     # Job-search parameters
     work_authorization: Mapped[str] = mapped_column(Text, default="")

@@ -20,6 +20,7 @@ class ProfileBase(BaseModel):
     linkedin: str = ""
     portfolio: str = ""
     summary: str = ""
+    availability: str = ""
     work_authorization: str = ""
     notice_period: str = ""
     salary_expectation_usd: str = ""
@@ -259,7 +260,7 @@ class SearchConfigOut(BaseModel):
 
 # ---- Custom sources ----
 class CustomSourceIn(BaseModel):
-    kind: str = "rss"  # rss | greenhouse | lever | url
+    kind: str = "feed"  # feed | rss | greenhouse | lever | ashby | company | url
     value: str = ""
     label: str = ""
     enabled: bool = True

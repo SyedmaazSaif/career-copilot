@@ -9,7 +9,7 @@ from ..models import CustomSource, Job, SearchConfig
 from ..scrapers import ALL_SOURCES, DEFAULT_QUERIES
 from ..company_registry import add_company as registry_add_company
 from ..company_site import find_company_site
-from ..custom_scrapers import _detect_ats
+from ..custom_scrapers import _detect_ats, test_source
 from ..models import Company
 from ..schemas import (
     CompanyIn,
@@ -129,7 +129,7 @@ def _rescore_all(db: Session) -> None:
 
 
 # ---- Custom sources (user-added job boards / feeds) ----
-_KINDS = {"rss", "greenhouse", "lever", "ashby", "company", "url"}
+_KINDS = {"feed", "rss", "greenhouse", "lever", "ashby", "company", "url"}
 
 
 @router.get("/sources", response_model=list[CustomSourceOut])
@@ -143,6 +143,13 @@ def add_source(payload: CustomSourceIn, db: Session = Depends(get_db)):
         raise HTTPException(422, f"kind must be one of {sorted(_KINDS)}")
     if not payload.value.strip():
         raise HTTPException(422, "value is required")
+    dup = db.scalars(
+        select(CustomSource).where(
+            CustomSource.kind == payload.kind, CustomSource.value == payload.value.strip()
+        )
+    ).first()
+    if dup is not None:
+        raise HTTPException(409, "That source is already in your list")
     src = CustomSource(
         kind=payload.kind,
         value=payload.value.strip(),
@@ -153,6 +160,25 @@ def add_source(payload: CustomSourceIn, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(src)
     return src
+
+
+@router.post("/sources/test")
+def test_source_endpoint(payload: CustomSourceIn):
+    """Fetch a source once WITHOUT saving it, so the user sees whether a feed
+    works (and what it returns) before adding it to every scan."""
+    if payload.kind not in _KINDS:
+        raise HTTPException(422, f"kind must be one of {sorted(_KINDS)}")
+    if not payload.value.strip():
+        raise HTTPException(422, "value is required")
+    jobs = test_source(payload.kind, payload.value, payload.label)
+    return {
+        "ok": bool(jobs),
+        "count": len(jobs),
+        "sample": [
+            {"title": j["title"], "company": j["company"], "location": j["location"]}
+            for j in jobs[:5]
+        ],
+    }
 
 
 @router.post("/sources/resolve", response_model=SourceResolveOut)

@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .db import DB_PATH, init_db
+from .db import DB_PATH, init_db, rescore_stale_jobs
 from .routers import ai, cover_letter, cv, experiences, importer, jobs, own_cv, portals, profile, settings
 from .routers.flat import (
     certification_router,
@@ -38,7 +38,19 @@ app.add_middleware(
 @app.on_event("startup")
 def on_startup() -> None:
     init_db()
+    # Rescoring after a scoring upgrade runs in the background so the app is
+    # usable straight away; jobs show their new scores as it finishes.
+    import threading
+
+    threading.Thread(target=_safe_rescore, name="rescore", daemon=True).start()
     start_scheduler()
+
+
+def _safe_rescore() -> None:
+    try:
+        rescore_stale_jobs()
+    except Exception as exc:  # never take the app down over a rescore
+        print(f"[startup] background rescore failed: {exc}")
 
 
 # Profile CMS routers

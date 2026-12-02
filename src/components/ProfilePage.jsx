@@ -5,6 +5,7 @@ import ExperienceSection from "./ExperienceSection.jsx";
 import FlatSection from "./FlatSection.jsx";
 import ResumeUpload from "./ResumeUpload.jsx";
 import OwnCv from "./OwnCv.jsx";
+import AtsCv from "./AtsCv.jsx";
 
 const SECTIONS = [
   { id: "personal", label: "Personal" },
@@ -62,6 +63,8 @@ export default function ProfilePage() {
       </header>
 
       {importMsg && <div className="banner">{importMsg}</div>}
+
+      <AtsCv key={`ats-${reloadKey}`} />
 
       <OwnCv />
 

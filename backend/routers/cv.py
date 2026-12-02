@@ -5,9 +5,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from ..cv_generator import generate_cv
+from ..cv_generator import _output_dir, generate_cv, generate_profile_cv
 from ..db import get_db
-from ..models import CVPack, Job
+from ..models import CVPack, Job, Profile
 from ..schemas import CVGenerateRequest, CVPackOut
 
 router = APIRouter(prefix="/api", tags=["cv"])
@@ -56,3 +56,33 @@ def download_cv(pack_id: int, db: Session = Depends(get_db)):
         media_type="application/pdf",
         filename=pack.filename,
     )
+
+
+# ---- General CV from the whole profile (Profile page) ----
+
+@router.post("/profile/cv")
+def create_profile_cv(payload: CVGenerateRequest, db: Session = Depends(get_db)):
+    """Your CV in the standard ATS layout, built from the whole profile."""
+    if db.get(Profile, 1) is None:
+        raise HTTPException(409, "fill in your profile (or upload a CV) first")
+    return generate_profile_cv(db, payload.answers or {})
+
+
+_MEDIA = {
+    ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
+
+
+@router.get("/profile/cv/file/{filename}")
+def download_profile_cv(filename: str, db: Session = Depends(get_db)):
+    """Serve a generated CV -- only plain file names inside the CV folder."""
+    if "/" in filename or "\\" in filename or filename.startswith("."):
+        raise HTTPException(400, "bad file name")
+    suffix = Path(filename).suffix.lower()
+    if suffix not in _MEDIA:
+        raise HTTPException(400, "only .pdf and .docx")
+    path = _output_dir(db.get(Profile, 1)) / filename
+    if not path.exists():
+        raise HTTPException(410, "the file was moved or deleted — generate it again")
+    return FileResponse(str(path), media_type=_MEDIA[suffix], filename=filename)

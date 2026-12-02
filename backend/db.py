@@ -69,6 +69,7 @@ _COLUMN_ADDITIONS = {
     },
     "profile": {
         "cv_folder": "VARCHAR DEFAULT ''",
+        "availability": "VARCHAR DEFAULT ''",
     },
 }
 
@@ -142,6 +143,11 @@ def _backfill_salaries() -> None:
             session.commit()
 
 
+def rescore_stale_jobs() -> None:
+    """Public name for the background rescore (see init_db)."""
+    _backfill_matching()
+
+
 def _backfill_matching() -> None:
     """Classify and rescore jobs stored before the current rubric existed.
 
@@ -161,7 +167,12 @@ def _backfill_matching() -> None:
         profile = build_profile(session)
         from .ingest import parse_posted
 
-        for job in stale:
+        # Commit in batches: on a big list (tens of thousands of jobs) this
+        # takes a minute or more, and a batch that is saved is never redone if
+        # the app is closed half-way.
+        for i, job in enumerate(stale, 1):
+            if i % 500 == 0:
+                session.commit()
             result = score_job(
                 {
                     "title": job.title,
@@ -244,7 +255,10 @@ def init_db() -> None:
     _ensure_columns()
     _backfill_descriptions()
     _backfill_salaries()
-    _backfill_matching()
+    # _backfill_matching() is NOT run here: rescoring a large list after a
+    # scoring change can take minutes, and the app showed "backend offline"
+    # the whole time. main.py runs it in a background thread once the server
+    # is answering.
     _backfill_countries()
     _backfill_direct_url()
 

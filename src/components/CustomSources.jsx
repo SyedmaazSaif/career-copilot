@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 
 const KINDS = [
+  { id: "feed", label: "Job feed (RSS or JSON)", hint: "Paste any job feed URL — RSS, Atom or JSON is detected automatically" },
   { id: "rss", label: "RSS feed", hint: "Paste a job-board RSS/Atom feed URL" },
   { id: "company", label: "Company careers page", hint: "Paste a company's careers URL — auto-detects its ATS" },
   { id: "greenhouse", label: "Greenhouse", hint: "Company slug, e.g. stripe" },
@@ -13,7 +14,7 @@ const KINDS = [
 export default function CustomSources() {
   const [sources, setSources] = useState(null);
   const [error, setError] = useState(null);
-  const [draft, setDraft] = useState({ kind: "rss", value: "", label: "" });
+  const [draft, setDraft] = useState({ kind: "feed", value: "", label: "" });
   const [adding, setAdding] = useState(false);
   const [companyName, setCompanyName] = useState("");
   const [resolving, setResolving] = useState(false);
@@ -39,7 +40,7 @@ export default function CustomSources() {
     setAdding(true);
     try {
       await api.post("/api/settings/sources", draft);
-      setDraft({ kind: "rss", value: "", label: "" });
+      setDraft({ kind: "feed", value: "", label: "" });
       await load();
     } catch (e) {
       setError(e.message);

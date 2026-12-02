@@ -40,3 +40,14 @@ _archive-cli-v1/
 # AI agent artifacts (working notes, not part of the app)
 .claude/
 career-copilot/
+
+# Generated CVs and any résumé dropped into the project root stay private.
+# (Generated CVs normally live in backend/data/cv/, already ignored above.)
+/*.pdf
+/*.docx
+
+# Local agent scratch (Forge / pi working notes)
+.forge/
+
+# Generated CV/résumé outputs stay private (personal data)
+Claude outputs/

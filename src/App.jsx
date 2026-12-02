@@ -6,9 +6,10 @@ import UpdatePopup from "./components/UpdatePopup.jsx";
 import JobsPage from "./components/JobsPage.jsx";
 import SettingsPage from "./components/SettingsPage.jsx";
 
+// Jobs is the home screen -- it is what the app is used for every day.
 const NAV = [
-  { id: "profile", label: "Profile" },
   { id: "jobs", label: "Jobs" },
+  { id: "profile", label: "Profile" },
   { id: "settings", label: "Settings" },
 ];
 
@@ -41,7 +42,7 @@ function resolveTheme(mode) {
 }
 
 export default function App() {
-  const [view, setView] = useState("profile");
+  const [view, setView] = useState("jobs");
   const [online, setOnline] = useState(null); // null=checking, true, false
   // Bumped each time the backend comes back after being unreachable, which
   // remounts the open page so it reloads its data instead of keeping a stale

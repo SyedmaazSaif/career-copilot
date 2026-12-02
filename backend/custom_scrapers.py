@@ -1,6 +1,7 @@
 """User-added job sources and single-job-by-URL fetching.
 
 Reliable source kinds:
+- feed:       any job feed URL -- RSS, Atom or JSON, detected automatically
 - rss:        any job-board RSS/Atom feed URL
 - greenhouse: a company's Greenhouse board (public JSON API)
 - lever:      a company's Lever board (public JSON API)
@@ -47,36 +48,135 @@ def _strip_html(html: str) -> str:
         return html or ""
 
 
+# "Product Manager at Acme" / "Acme: Product Manager" (We Work Remotely style).
+# Dashes are deliberately NOT treated as separators: "Product Manager - Payments"
+# is a title, not a company.
+_AT_COMPANY = re.compile(r"^(?P<title>.{4,}?)\s+(?:at|@)\s+(?P<company>[^@]{2,60})$")
+_COMPANY_COLON = re.compile(r"^(?P<company>[^:]{2,60}):\s+(?P<title>.{4,})$")
+
+
+def _split_title_company(title: str, company: str) -> tuple[str, str]:
+    """Many feeds put the company inside the title; split it out."""
+    if company and "@" in company:  # an author e-mail, not a company
+        company = ""
+    if company or not title:
+        return title, company
+    t = title.strip()
+    m = _AT_COMPANY.match(t)
+    if m:
+        return m.group("title").strip(), m.group("company").strip()
+    m = _COMPANY_COLON.match(t)
+    if m:
+        return m.group("title").strip(), m.group("company").strip()
+    return title, company
+
+
 def fetch_rss(url: str, label: str = "") -> list[dict]:
     src = f"rss:{label or url[:24]}"
     try:
         r = requests.get(url, headers=HEADERS, timeout=25)
         if r.status_code != 200:
             return []
-        root = ET.fromstring(r.content)
-        out = []
-        for item in root.iter():
-            tag = item.tag.split("}")[-1]
-            if tag not in ("item", "entry"):
-                continue
-
-            def get(name):
-                for child in item:
-                    if child.tag.split("}")[-1] == name:
-                        return (child.text or "").strip() if child.text else (
-                            child.attrib.get("href", "")
-                        )
-                return ""
-
-            link = get("link")
-            title = get("title")
-            if not link or not title:
-                continue
-            desc = _strip_html(get("description") or get("summary") or get("content"))
-            out.append(_norm(src, title, "", "Remote", link, desc, get("pubDate") or get("updated")))
-        return out
+        return _parse_rss(r.content, src)
     except Exception as exc:
         print(f"[custom rss] {url} failed: {exc}", file=sys.stderr)
+        return []
+
+
+def _parse_rss(content: bytes, src: str) -> list[dict]:
+    root = ET.fromstring(content)
+    out = []
+    for item in root.iter():
+        tag = item.tag.split("}")[-1]
+        if tag not in ("item", "entry"):
+            continue
+
+        def get(name):
+            for child in item:
+                if child.tag.split("}")[-1] == name:
+                    return (child.text or "").strip() if child.text else (
+                        child.attrib.get("href", "")
+                    )
+            return ""
+
+        link = get("link")
+        title = get("title")
+        if not link or not title:
+            continue
+        desc = _strip_html(get("description") or get("summary") or get("content"))
+        company = get("company") or get("company_name") or get("author") or ""
+        title, company = _split_title_company(title, company)
+        location = get("location") or get("region") or "Remote"
+        out.append(_norm(src, title, company, location, link, desc,
+                         get("pubDate") or get("updated") or get("published")))
+    return out
+
+
+# ---- JSON feeds -------------------------------------------------------------
+# JSON Feed (jsonfeed.org), a plain list of jobs, or an object wrapping one
+# ({"jobs": [...]}, {"data": [...]}, {"results": [...]}). Field names vary by
+# site, so each value is looked up under the common spellings.
+_TITLE_KEYS = ("title", "position", "job_title", "jobTitle", "name", "role")
+_URL_KEYS = ("url", "apply_url", "applyUrl", "link", "job_url", "jobUrl",
+             "external_url", "absolute_url", "hostedUrl")
+_COMPANY_KEYS = ("company", "company_name", "companyName", "employer", "organization")
+_LOC_KEYS = ("location", "candidate_required_location", "jobGeo", "region", "city")
+_DESC_KEYS = ("description", "content_html", "content_text", "summary", "jobDescription",
+              "descriptionPlain", "body")
+_DATE_KEYS = ("date_published", "publication_date", "pubDate", "posted_at",
+              "created_at", "date", "updated_at")
+_LIST_KEYS = ("items", "jobs", "data", "results", "postings", "positions")
+
+
+def _pick(d: dict, keys: tuple) -> str:
+    for k in keys:
+        v = d.get(k)
+        if isinstance(v, dict):  # e.g. {"location": {"name": "Berlin"}}
+            v = v.get("name") or v.get("title") or ""
+        if isinstance(v, list):
+            v = ", ".join(str(x.get("name", x)) if isinstance(x, dict) else str(x) for x in v)
+        if v:
+            return str(v)
+    return ""
+
+
+def _parse_json_feed(data, src: str) -> list[dict]:
+    items = data
+    if isinstance(data, dict):
+        items = next((data[k] for k in _LIST_KEYS if isinstance(data.get(k), list)), [])
+    if not isinstance(items, list):
+        return []
+    out = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        title = _pick(it, _TITLE_KEYS)
+        link = _pick(it, _URL_KEYS)
+        if not title or not link:
+            continue
+        title, company = _split_title_company(title, _pick(it, _COMPANY_KEYS))
+        out.append(_norm(
+            src, title, company, _pick(it, _LOC_KEYS) or "Remote", link,
+            _strip_html(_pick(it, _DESC_KEYS)), _pick(it, _DATE_KEYS),
+        ))
+    return out
+
+
+def fetch_feed(url: str, label: str = "") -> list[dict]:
+    """Any job feed URL: works out by itself whether it is RSS/Atom or JSON."""
+    src = f"feed:{label or url[:24]}"
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=25)
+        if r.status_code != 200:
+            print(f"[custom feed] {url} returned HTTP {r.status_code}", file=sys.stderr)
+            return []
+        body = r.content.lstrip()
+        ctype = r.headers.get("content-type", "").lower()
+        if "json" in ctype or body[:1] in (b"{", b"["):
+            return _parse_json_feed(r.json(), src)
+        return _parse_rss(body, src)
+    except Exception as exc:
+        print(f"[custom feed] {url} failed: {exc}", file=sys.stderr)
         return []
 
 
@@ -248,6 +348,7 @@ def fetch_company(url: str, label: str = "") -> list[dict]:
 
 
 _DISPATCH: dict[str, Callable] = {
+    "feed": fetch_feed,
     "rss": fetch_rss,
     "greenhouse": lambda v, label="": fetch_greenhouse(v),
     "lever": lambda v, label="": fetch_lever(v),
@@ -271,7 +372,7 @@ def run_custom_sources(
         if not fn or not s.value:
             continue
         try:
-            batch = fn(s.value, s.label) if s.kind in ("rss", "url", "company") else fn(s.value)
+            batch = fn(s.value, s.label) if s.kind in ("feed", "rss", "url", "company") else fn(s.value)
         except Exception as exc:
             print(f"[custom {s.kind}] {s.value} failed: {exc}", file=sys.stderr)
             batch = []
@@ -288,3 +389,11 @@ def run_custom_sources(
         if on_progress:
             on_progress(name, added, len(jobs))
     return jobs, counts
+
+
+def test_source(kind: str, value: str, label: str = "") -> list[dict]:
+    """Fetch one source without saving it, so the user can check a feed works."""
+    fn = _DISPATCH.get(kind)
+    if not fn or not value.strip():
+        return []
+    return fn(value.strip(), label) if kind in ("feed", "rss", "url", "company") else fn(value.strip())
