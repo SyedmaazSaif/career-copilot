@@ -48,6 +48,3 @@ career-copilot/
 
 # Local agent scratch (Forge / pi working notes)
 .forge/
-
-# Generated CV/résumé outputs stay private (personal data)
-Claude outputs/
