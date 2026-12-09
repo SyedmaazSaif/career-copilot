@@ -1,6 +1,42 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **Scan "sources" panel redesign** — the scan strip no longer renders the
+  wall of per-source monospace text. Default view is compact (jobs found with
+  thousands separator, "N of M sources done", a determinate progress bar,
+  one-line "Now scanning…" ticker); "View sources ▾" opens a grouped, sorted,
+  filterable `<table>` (Job boards / Company career pages / Custom feeds) with
+  Source / Type / Jobs / Status columns, dimmed 0-job rows, failed rows styled
+  with the error in a tooltip, and a "possible duplicate" tag. Collapsed state
+  is remembered in `localStorage`. Backend streams per-source status
+  (`waiting`/`scanning`/`done`/`failed`) + error through `on_progress` into
+  `ScrapeRun.source_health`, and stores the full `source_list` for grouping;
+  fetchers now raise a short reason ("HTTP 403", "timeout", "no parser
+  matched") on hard failure so "failed" is distinct from "worked but empty" —
+  every raise is caught at the scan level, so which jobs are found is
+  unchanged. A separate **"Blocks bots"** status (neutral grey, not a warning)
+  is now distinguished from "Failed": `is_blocked_error`/`looks_blocked_html`
+  classify HTTP 403/429, captcha/"access denied" pages, Cloudflare challenges
+  and `robots.txt` disallow as blocked; timeouts, bad URLs and parse errors
+  stay "Failed". We never try to bypass the blocking. Also fixed a
+  pre-existing bug: the scan-completion block wrote to a detached `ScrapeRun`
+  object, so `status="done"`, `source_health` and `finished_at` were silently
+  dropped and every scan since Oct 30 stayed stuck as "running" (193 stuck
+  runs). It now re-fetches the run in its own session (verified by a scripted
+  save-and-reread). Verified: 126 Python tests pass (7 new in
+  `tests/test_scan_sources.py`), `npm run build` succeeds, `init_db` adds the
+  `source_list` column, `ScrapeRunOut` serialises `source_list` +
+  `source_health`, and `_build_source_list` against the live DB returns 139
+  sources (13 boards + 107 companies + 19 custom) with the Stripe duplicate
+  (`company:greenhouse:stripe` vs `company:stripe`) flagged. Two runtime bugs
+  found only during a live scan and fixed: (1) `on_progress` mutated a nested
+  dict in place so SQLAlchemy saw "no change" and never saved "done"/"blocked"/
+  "failed" — every source stayed "scanning"; the inner dict is now copied
+  first. (2) `company_registry.py` used `sys.stderr` without importing `sys`,
+  so the scan crashed with "name 'sys' is not defined" when a company board
+  failed; `import sys` added. Both verified: the isolated save-and-reread shows
+  correct statuses, and a live scan (run 245) now reports Done/Scanning
+  correctly and is progressing. See Partial for what still needs a real launch.
 - **Dark mode** — added a dark clay theme for the main app (Profile / Jobs /
   Settings) with a sidebar toggle that cycles Auto → Light → Dark. Auto follows
   the OS `prefers-color-scheme`, the choice is stored in `localStorage`, and an
@@ -138,6 +174,12 @@
   weighting, dedup and the auto-growing registry are unit-tested.
 
 ## Partial / unproven
+- **Scan "sources" panel (live scan + GUI)** — the backend is currently running
+  the previous build, so a real live scan was not run against the new code; the
+  "failed vs empty" distinction and the breakdown table updating live need a
+  real scan after a restart. The actual look (grouped table, dimming, filter
+  chips, sticky header, scroll), the remembered expanded/collapsed choice, and
+  the after-scan one-line summary need a real app launch to click through.
 - **Dark mode (look + toggle)** — verified by build + contrast script only;
   the real look on dark surfaces, the Auto/Light/Dark toggle cycle, and
   `localStorage` persistence need a real app launch to confirm (both the main

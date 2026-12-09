@@ -45,24 +45,55 @@ function fmtSalary(job) {
   return k(hi || lo);
 }
 
-function ago(iso) {
-  if (!iso) return "";
-  const ms = Date.now() - new Date(iso).getTime();
-  const min = Math.round(ms / 60000);
-  if (min < 1) return "just now";
-  if (min < 60) return `${min} min ago`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `${h} hour${h === 1 ? "" : "s"} ago`;
-  const d = Math.round(h / 24);
-  return `${d} day${d === 1 ? "" : "s"} ago`;
-}
-
 function appliedLabel(job) {
   if (!job.applied_at) return "Applied";
   const d = Math.floor((Date.now() - new Date(job.applied_at).getTime()) / 86400000);
   if (d <= 0) return "Applied today";
   if (d === 1) return "Applied yesterday";
   return `Applied ${d} days ago`;
+}
+
+function fmt(n) {
+  const num = Number(n) || 0;
+  return num.toLocaleString("en-US");
+}
+
+const ATS_TITLES = {
+  greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby",
+  workable: "Workable", recruitee: "Recruitee", teamtailor: "Teamtailor",
+  rss: "RSS", optiver: "Optiver",
+};
+
+function atsTitle(a) {
+  return ATS_TITLES[a] || (a ? a.charAt(0).toUpperCase() + a.slice(1) : "direct");
+}
+
+function sourceTypeLabel(s) {
+  if (s.group === "board") return "Job board";
+  if (s.group === "company") return `Company · ${atsTitle(s.ats)}`;
+  if (s.kind === "url") return "Custom URL";
+  if (s.kind === "feed" || s.kind === "rss") return "Custom feed";
+  if (s.kind === "company") return "Company (direct)";
+  if (s.kind === "greenhouse") return "Company · Greenhouse";
+  if (s.kind === "lever") return "Company · Lever";
+  if (s.kind === "ashby") return "Company · Ashby";
+  return "Custom source";
+}
+
+const STATUS_ICON = { done: "✓", scanning: "⟳", failed: "⚠", blocked: "⊘", waiting: "○" };
+const STATUS_LABEL = {
+  done: "Done", scanning: "Scanning", failed: "Failed",
+  blocked: "Blocks bots", waiting: "Waiting",
+};
+
+// Same normalised name appearing on more than one company-ish source is a
+// likely duplicate (e.g. "company:stripe" and "company:greenhouse:stripe").
+function normalisedSlug(s) {
+  const companyish =
+    s.group === "company" ||
+    (s.group === "custom" && ["company", "greenhouse", "lever", "ashby"].includes(s.kind));
+  if (!companyish) return null;
+  return (s.name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 export default function JobsPage() {
@@ -79,6 +110,15 @@ export default function JobsPage() {
   const [addingUrl, setAddingUrl] = useState(false);
   const [companies, setCompanies] = useState([]);
   const [companiesOpen, setCompaniesOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(() => {
+    try {
+      return localStorage.getItem("cc-sources-open") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [sourceFilter, setSourceFilter] = useState("all");
+  const [jobsSortDesc, setJobsSortDesc] = useState(true);
 
   // filters (strict: a job shows only if it matches every active one)
   const [search, setSearch] = useState("");
@@ -111,6 +151,15 @@ export default function JobsPage() {
       /* ignore -- preferences just will not persist */
     }
   }, [tab, hasSalary, topOnly, country, minSalary, hideStale]);
+
+  // remember whether the sources breakdown is expanded (default: collapsed)
+  useEffect(() => {
+    try {
+      localStorage.setItem("cc-sources-open", sourcesOpen ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }, [sourcesOpen]);
 
   const loadJobs = useCallback(async () => {
     try {
@@ -453,6 +502,85 @@ export default function JobsPage() {
     ? Object.values(run.source_counts).reduce((a, b) => a + b, 0)
     : 0;
   const enabledCompanies = companies.filter((c) => c.enabled);
+
+  // ---------- scan sources breakdown ----------
+  const sourceList = Array.isArray(run?.source_list) ? run.source_list : [];
+  const sourceHealth = run?.source_health || {};
+  const sourceCounts = run?.source_counts || {};
+
+  const sources = useMemo(() => {
+    return sourceList.map((s) => {
+      const h = sourceHealth[s.key] || {};
+      const fetched =
+        typeof h.fetched === "number" ? h.fetched : (sourceCounts[s.key] ?? 0);
+      const status = h.status || (sourceCounts[s.key] != null ? "done" : "waiting");
+      return { ...s, fetched, status, error: h.error || "" };
+    });
+  }, [sourceList, sourceHealth, sourceCounts]);
+
+  const sourceTotal = sources.length;
+  const sourcesDone = sources.filter(
+    (s) => s.status === "done" || s.status === "failed" || s.status === "blocked"
+  ).length;
+  const sourcesBringing = sources.filter((s) => s.fetched > 0).length;
+  const sourcesEmpty = sources.filter((s) => s.status === "done" && s.fetched === 0).length;
+  const sourcesBlocked = sources.filter((s) => s.status === "blocked").length;
+  const sourcesFailed = sources.filter((s) => s.status === "failed").length;
+  const nowScanning = sources.find((s) => s.status === "scanning");
+
+  const duplicateSlugs = useMemo(() => {
+    const counts = {};
+    for (const s of sources) {
+      const slug = normalisedSlug(s);
+      if (slug) counts[slug] = (counts[slug] || 0) + 1;
+    }
+    return counts;
+  }, [sources]);
+  const isDuplicate = (s) => {
+    const slug = normalisedSlug(s);
+    return !!slug && duplicateSlugs[slug] > 1;
+  };
+
+  const filteredSources = useMemo(() => {
+    return sources.filter((s) => {
+      if (sourceFilter === "bringing") return s.fetched > 0;
+      if (sourceFilter === "empty") return s.status === "done" && s.fetched === 0;
+      if (sourceFilter === "blocked") return s.status === "blocked";
+      if (sourceFilter === "failed") return s.status === "failed";
+      return true;
+    });
+  }, [sources, sourceFilter]);
+
+  const sourceGroups = useMemo(() => {
+    const defs = [
+      { id: "board", label: "Job boards" },
+      { id: "company", label: "Company career pages" },
+      { id: "custom", label: "Custom feeds/URLs" },
+    ];
+    // Within a group: jobs > 0 (desc) → 0 jobs (dimmed) → blocks bots (grey)
+    // → failed. The Jobs header toggle flips the order inside each bucket.
+    const rank = (s) =>
+      s.status === "failed" ? 3 : s.status === "blocked" ? 2 : s.fetched > 0 ? 0 : 1;
+    const sortItems = (items) =>
+      [...items].sort((a, b) => {
+        const ra = rank(a);
+        const rb = rank(b);
+        if (ra !== rb) return ra - rb;
+        return jobsSortDesc ? b.fetched - a.fetched : a.fetched - b.fetched;
+      });
+    return defs
+      .map((d) => {
+        const items = filteredSources.filter((s) => s.group === d.id);
+        return {
+          ...d,
+          items: sortItems(items),
+          subtotal: items.reduce((a, s) => a + s.fetched, 0),
+        };
+      })
+      .filter((g) => g.items.length > 0);
+  }, [filteredSources, jobsSortDesc]);
+
+  const hasSourceBreakdown = sourceTotal > 0;
   const selected = selectedId ? all.find((j) => j.id === selectedId) : null;
 
   const counts = {
@@ -603,21 +731,30 @@ export default function JobsPage() {
           {running ? (
             <>
               <strong>Scanning your sources…</strong>
-              <span className="muted">{scannedTotal} found so far</span>
+              <span className="muted">{fmt(scannedTotal)} jobs found</span>
+              {hasSourceBreakdown && (
+                <span className="muted">· {sourcesDone} of {sourceTotal} sources done</span>
+              )}
             </>
           ) : run?.status === "done" ? (
             <>
-              <strong>Last scan {ago(run.finished_at || run.started_at)}</strong>
-              <span className="muted">
-                {run.total_found} listings checked ·{" "}
-                {run.total_new > 0 ? (
-                  <button className="link-inline" onClick={() => setNewOnly(true)}>
-                    {run.total_new} new
-                  </button>
-                ) : (
-                  "0 new"
-                )}
-              </span>
+              <strong>Scan complete</strong>
+              {hasSourceBreakdown ? (
+                <span className="muted">
+                  {fmt(run.total_found)} jobs from {sourcesBringing} sources ·{" "}
+                  {sourcesEmpty} returned nothing · {sourcesBlocked} block bots ·{" "}
+                  {sourcesFailed} failed
+                </span>
+              ) : (
+                <span className="muted">{fmt(run.total_found)} listings checked</span>
+              )}
+              {run.total_new > 0 ? (
+                <button className="link-inline" onClick={() => setNewOnly(true)}>
+                  {run.total_new} new
+                </button>
+              ) : (
+                <span className="muted">0 new</span>
+              )}
             </>
           ) : run?.status === "error" ? (
             <strong className="jx-err">Last scan failed: {run.error}</strong>
@@ -640,16 +777,132 @@ export default function JobsPage() {
         {running && (
           <>
             <div className="jx-progress">
-              <div />
+              <div
+                className={hasSourceBreakdown ? "determinate" : ""}
+                style={
+                  hasSourceBreakdown
+                    ? { width: `${Math.max(2, Math.round((sourcesDone / sourceTotal) * 100))}%` }
+                    : undefined
+                }
+              />
             </div>
-            {run?.source_counts && Object.keys(run.source_counts).length > 0 && (
-              <div className="mono jx-sources">
-                {Object.entries(run.source_counts)
-                  .map(([s, n]) => `${s} ${n}`)
-                  .join("  ·  ")}
-              </div>
+            {nowScanning && (
+              <div className="jx-now muted">Now scanning: {nowScanning.name}</div>
             )}
           </>
+        )}
+        {hasSourceBreakdown && (
+          <div className="jx-sources-toggle">
+            <button
+              className="jx-view-sources"
+              aria-expanded={sourcesOpen}
+              aria-controls="jx-sources-panel"
+              onClick={() => setSourcesOpen((v) => !v)}
+            >
+              {sourcesOpen ? "Hide sources ▴" : "View sources ▾"}
+            </button>
+          </div>
+        )}
+        {sourcesOpen && hasSourceBreakdown && (
+          <div id="jx-sources-panel" className="jx-sources-panel">
+            <div className="jx-sources-meta">
+              <span className="jx-sources-summary">
+                {sourcesBringing} bringing jobs · {sourcesEmpty} returned 0 ·{" "}
+                {sourcesBlocked} block bots · {sourcesFailed} failed · {sourceTotal} total
+              </span>
+              {run?.started_at && (
+                <span className="muted small">
+                  Last scan: {new Date(run.started_at).toLocaleString()}
+                </span>
+              )}
+            </div>
+            <div className="jx-sources-filters" role="group" aria-label="Filter sources">
+              {[
+                ["all", "All"],
+                ["bringing", "Bringing jobs"],
+                ["empty", "No jobs"],
+                ["blocked", "Blocks bots"],
+                ["failed", "Failed"],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={sourceFilter === id}
+                  className={`jx-chipbtn small ${sourceFilter === id ? "on" : ""}`}
+                  onClick={() => setSourceFilter(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {sourceGroups.length === 0 && (
+              <span className="muted">No sources match this filter.</span>
+            )}
+            {sourceGroups.map((g) => (
+              <section key={g.id} className="jx-src-group">
+                <h4 className="jx-src-group-head">
+                  {g.label}
+                  <span className="muted"> · {g.items.length} · {fmt(g.subtotal)} jobs</span>
+                </h4>
+                <table className="jx-src-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Source</th>
+                      <th scope="col">Type</th>
+                      <th scope="col" className="num">
+                        <button
+                          className="jx-sort"
+                          aria-label={jobsSortDesc ? "Sort jobs descending" : "Sort jobs ascending"}
+                          onClick={() => setJobsSortDesc((v) => !v)}
+                        >
+                          Jobs {jobsSortDesc ? "↓" : "↑"}
+                        </button>
+                      </th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {g.items.map((s) => (
+                      <tr
+                        key={s.key}
+                        className={
+                          s.status === "failed"
+                            ? "failed"
+                            : s.status === "blocked"
+                              ? "blocked"
+                              : s.fetched === 0
+                                ? "zero"
+                                : ""
+                        }
+                      >
+                        <td>
+                          <span className="jx-src-name" title={s.key}>
+                            {s.name}
+                          </span>
+                          {isDuplicate(s) && (
+                            <span className="jx-dup" title="Possible duplicate — same company under two keys">
+                              dup
+                            </span>
+                          )}
+                        </td>
+                        <td>{sourceTypeLabel(s)}</td>
+                        <td className="num">{fmt(s.fetched)}</td>
+                        <td>
+                          <span
+                            className={`jx-status jx-status-${s.status}`}
+                            title={s.error || undefined}
+                          >
+                            {STATUS_ICON[s.status] || STATUS_ICON.waiting}{" "}
+                            {STATUS_LABEL[s.status] || STATUS_LABEL.waiting}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            ))}
+          </div>
         )}
         {companiesOpen && (
           <div className="jx-companies">
