@@ -12,6 +12,16 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .db import DB_PATH, init_db, rescore_stale_jobs
 from .routers import ai, cover_letter, cv, experiences, importer, jobs, own_cv, portals, profile, settings
+
+# Autopilot (opt-in). Imported here so its models register on Base before
+# create_all; the router and runner are wired below, each wrapped in try/except
+# so an Autopilot problem can never stop the backend from starting.
+try:
+    from .autopilot import router as autopilot_router, runner as autopilot_runner
+    _AUTOPILOT_OK = True
+except Exception as exc:  # noqa: BLE001
+    print(f"[autopilot] failed to import: {exc}")
+    _AUTOPILOT_OK = False
 from .routers.flat import (
     certification_router,
     education_router,
@@ -44,6 +54,13 @@ def on_startup() -> None:
 
     threading.Thread(target=_safe_rescore, name="rescore", daemon=True).start()
     start_scheduler()
+    # Autopilot's background runner. Off by default; the thread checks the
+    # enabled flag each loop and does nothing while it is off.
+    if _AUTOPILOT_OK:
+        try:
+            autopilot_runner.start()
+        except Exception as exc:  # noqa: BLE001
+            print(f"[autopilot] failed to start runner: {exc}")
 
 
 def _safe_rescore() -> None:
@@ -70,6 +87,9 @@ app.include_router(cv.router)
 app.include_router(own_cv.router)
 app.include_router(cover_letter.router)
 app.include_router(portals.router)
+
+if _AUTOPILOT_OK:
+    app.include_router(autopilot_router.router)
 
 
 @app.get("/health")
