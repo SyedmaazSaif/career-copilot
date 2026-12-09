@@ -5,6 +5,7 @@ import Portals from "./Portals.jsx";
 import DismissedJobs from "./DismissedJobs.jsx";
 import AiStatus from "./AiStatus.jsx";
 import AiProvider from "./AiProvider.jsx";
+import AutopilotToggle from "../autopilot/AutopilotToggle.jsx";
 
 const SOURCE_LABELS = {
   weworkremotely: "We Work Remotely",
@@ -230,6 +231,8 @@ export default function SettingsPage() {
       <AiStatus />
 
       <AiProvider />
+
+      <AutopilotToggle />
 
       <div className="panel">
         <div className="panel-head">

@@ -5,6 +5,7 @@ import ProfilePage from "./components/ProfilePage.jsx";
 import UpdatePopup from "./components/UpdatePopup.jsx";
 import JobsPage from "./components/JobsPage.jsx";
 import SettingsPage from "./components/SettingsPage.jsx";
+import AutopilotPage from "./autopilot/AutopilotPage.jsx";
 
 // Jobs is the home screen -- it is what the app is used for every day.
 const NAV = [
@@ -53,6 +54,23 @@ export default function App() {
   const [updateError, setUpdateError] = useState(null);
   const [updateDismissed, setUpdateDismissed] = useState(false);
   const [theme, setTheme] = useState(initialTheme);
+  const [autopilotOn, setAutopilotOn] = useState(false);
+
+  // Autopilot is opt-in: learn whether it is enabled (once) and follow the
+  // toggle in Settings so the tab appears/disappears without a reload.
+  useEffect(() => {
+    let alive = true;
+    api
+      .get("/api/autopilot/settings")
+      .then((s) => alive && setAutopilotOn(!!s.enabled))
+      .catch(() => {});
+    const onToggle = (e) => setAutopilotOn(!!e.detail);
+    window.addEventListener("cc-autopilot", onToggle);
+    return () => {
+      alive = false;
+      window.removeEventListener("cc-autopilot", onToggle);
+    };
+  }, []);
 
   // Apply the chosen theme and follow the OS when set to Auto. The inline
   // script in index.html already set data-theme before first paint; this keeps
@@ -166,7 +184,7 @@ export default function App() {
           <span className="brand-name">career-copilot</span>
         </div>
         <nav className="nav">
-          {NAV.map((item) => (
+          {[...NAV, ...(autopilotOn ? [{ id: "autopilot", label: "Autopilot" }] : [])].map((item) => (
             <button
               key={item.id}
               className={`nav-item ${view === item.id ? "active" : ""}`}
@@ -241,6 +259,7 @@ export default function App() {
         {view === "profile" && <ProfilePage key={`profile-${reconnects}`} />}
         {view === "jobs" && <JobsPage key={`jobs-${reconnects}`} />}
         {view === "settings" && <SettingsPage key={`settings-${reconnects}`} />}
+        {view === "autopilot" && autopilotOn && <AutopilotPage key={`autopilot-${reconnects}`} />}
       </main>
     </div>
   );
