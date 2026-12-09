@@ -8,13 +8,16 @@ with postings that closed months ago. It used to be a button nobody pressed.
 """
 from __future__ import annotations
 
+import re
 import threading
 from datetime import datetime
+from urllib.parse import urlparse
 
 from .company_registry import (
     add_company,
     auto_add_from_jobs,
     drop_after_failures,
+    enabled_companies,
     fetch_registry_jobs,
 )
 from .custom_scrapers import run_custom_sources
@@ -24,10 +27,75 @@ from .ingest import ingest_jobs
 from .matching import build_profile, derive_queries
 from .models import CustomSource, Job, ScrapeRun, SearchConfig
 from .resolver import DEFAULT_SCAN_RESOLVE_LIMIT, resolve_due_jobs
-from .scrapers import run_scan
+from .scrapers import ALL_SOURCES, run_scan
 
 _lock = threading.Lock()
 _thread: threading.Thread | None = None
+
+# Human-readable board names for the sources breakdown. Anything not listed
+# falls back to title-casing the key.
+BOARD_NAMES = {
+    "weworkremotely": "We Work Remotely",
+    "remoteco": "Remote.co",
+    "jobicy": "Jobicy",
+    "muse": "Muse",
+    "hackernews": "Hacker News",
+    "remotive": "Remotive",
+    "arbeitnow": "Arbeitnow",
+    "himalayas": "Himalayas",
+    "remoteok": "RemoteOK",
+    "hiringcafe": "Hiring.cafe",
+    "wellfound": "Wellfound",
+    "linkedin": "LinkedIn",
+    "mustakbil": "Mustakbil",
+}
+
+
+def _title_case(key: str) -> str:
+    return re.sub(r"[-_.]+", " ", (key or "").strip()).strip().title() or key
+
+
+def _custom_source_name(s) -> str:
+    if s.label:
+        return s.label
+    v = (s.value or "").strip()
+    if v.startswith(("http://", "https://")):
+        try:
+            host = urlparse(v).netloc.replace("www.", "") or v
+            return host
+        except Exception:
+            return v
+    return v[:40]
+
+
+def _build_source_list(db, boards: list[str]) -> list[dict]:
+    """The full, ordered list of sources this scan will touch, so the UI can
+    group the breakdown and show 'N of M sources done' without guessing."""
+    sources: list[dict] = []
+    for name in boards:
+        sources.append({
+            "key": name,
+            "group": "board",
+            "type": "board",
+            "name": BOARD_NAMES.get(name, _title_case(name)),
+        })
+    for c in enabled_companies(db):
+        sources.append({
+            "key": f"company:{c.ats}:{c.slug}",
+            "group": "company",
+            "type": "company",
+            "name": (c.name or c.slug).strip(),
+            "ats": c.ats,
+        })
+    for s in db.query(CustomSource).filter(CustomSource.enabled == True).all():  # noqa: E712
+        sources.append({
+            "key": f"{s.kind}:{s.label or s.value}"[:40],
+            "group": "custom",
+            "type": "custom",
+            "name": _custom_source_name(s),
+            "kind": s.kind,
+        })
+    return sources
 
 # How many consecutive scans a posting must be absent from before it is
 # retired. Two, not one: a posting disappears for reasons that have nothing to
@@ -161,11 +229,16 @@ def _run(run_id: int) -> None:
                 if config and config.enabled_sources is not None
                 else None
             )
+            boards = enabled if enabled is not None else list(ALL_SOURCES)
             locations = list(config.locations) if config and config.locations else None
             run = db.get(ScrapeRun, run_id)
             started_at = run.started_at if run else datetime.utcnow()
+            if run is not None:
+                run.source_list = _build_source_list(db, boards)
+                db.commit()
 
-        def on_progress(source: str, added: int, total: int) -> None:
+        def on_progress(source: str, added: int, total: int,
+                        status: str | None = None, error: str = "") -> None:
             with SessionLocal() as db:
                 run = db.get(ScrapeRun, run_id)
                 if run is None:
@@ -174,6 +247,18 @@ def _run(run_id: int) -> None:
                 counts[source] = counts.get(source, 0) + added
                 run.source_counts = counts
                 run.total_found = total
+                health = dict(run.source_health or {})
+                # Copy the inner dict: mutating it in place would change the
+                # value SQLAlchemy already snapshotted, so the ORM would see
+                # "no change" and silently drop the new status/fetched.
+                entry = dict(health.get(source, {}) or {})
+                entry["fetched"] = counts[source]
+                if status:
+                    entry["status"] = status
+                if error:
+                    entry["error"] = error
+                health[source] = entry
+                run.source_health = health
                 db.commit()
 
         jobs, _counts, health = run_scan(
@@ -212,6 +297,10 @@ def _run(run_id: int) -> None:
                     add_company(db, slug, kind, slug, auto_added=True)
 
         with SessionLocal() as db:
+            # Re-fetch the run in THIS session. The `run` object from the first
+            # block is detached by now, so writing to it here would be silently
+            # dropped (status stuck as "running", source_health never saved).
+            run = db.get(ScrapeRun, run_id)
             new_count, seen_total = ingest_jobs(db, jobs, profile)
             closed = sweep_stale(db, healthy, started_at, productive)
             added_companies = auto_add_from_jobs(db, jobs)
@@ -230,19 +319,12 @@ def _run(run_id: int) -> None:
             except Exception as exc:
                 print(f"[resolver] scan pass failed: {exc}")
 
-            source_health = {}
+            # on_progress already wrote per-source {fetched, status, error} live.
+            # Defensive: any source that reported a count but no status is done.
+            source_health = dict(run.source_health or {})
             for name, fetched in (run.source_counts or {}).items():
-                h = health.get(name, {})
-                source_health[name] = {
-                    "fetched": fetched,
-                    "errors": h.get("failed", 0),
-                    "error": h.get("error", ""),
-                }
-            for name, h in health.items():
-                source_health.setdefault(
-                    name,
-                    {"fetched": 0, "errors": h.get("failed", 0), "error": h.get("error", "")},
-                )
+                if name not in source_health:
+                    source_health[name] = {"fetched": fetched, "status": "done", "error": ""}
             run.source_health = source_health
             run.total_found = seen_total
             run.total_new = new_count

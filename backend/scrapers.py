@@ -28,6 +28,7 @@ else:
 
 from .regional_scrapers import fetch_mustakbil, is_pakistan_location  # noqa: E402
 from .aggregators import fetch_hackernews, fetch_muse  # noqa: E402
+from .http_client import is_blocked_error  # noqa: E402
 
 # Remote-only boards. They carry no on-site listings at all, so a location is
 # meaningless to them: appending a city to the search term ("product manager
@@ -94,7 +95,7 @@ def location_passes(locations: list[str] | None) -> list[str]:
 def run_scan(
     queries: list[str] | None = None,
     enabled_sources: list[str] | None = None,
-    on_progress: Callable[[str, int, int], None] | None = None,
+    on_progress: Callable[[str, int, int, str | None, str], None] | None = None,
     locations: list[str] | None = None,
 ) -> tuple[list[dict], dict, dict]:
     """Run the enabled sources and return (unique_jobs, per_source_counts, health).
@@ -113,8 +114,9 @@ def run_scan(
     Dedupe here is only by URL within this scan; cross-run dedupe against the
     database (including fuzzy title+company) happens in the ingest layer.
 
-    on_progress(source_name, added_now, running_total) is called after each
-    source so the caller can stream progress.
+    on_progress(source_name, added_now, running_total, status, error) is called
+    as each source starts, finishes, or fails, so the caller can stream progress
+    and mark a source failed vs empty.
     """
     queries = list(DEFAULT_QUERIES if queries is None else queries)
     passes = location_passes(locations)
@@ -144,10 +146,15 @@ def run_scan(
             counts[source_name] = counts.get(source_name, 0) + 1
             added += 1
         if on_progress:
-            on_progress(source_name, added, len(jobs))
+            on_progress(source_name, added, len(jobs), "done", "")
+
+    def scanning(name: str) -> None:
+        if on_progress:
+            on_progress(name, 0, len(jobs), "scanning", "")
 
     # RSS sources: one pass each
     for name, fn in rss:
+        scanning(name)
         try:
             take(name, fn())
             record(name, True)
@@ -155,17 +162,22 @@ def run_scan(
             record(name, False, str(exc))
             print(f"[scan] {name} failed: {exc}", file=sys.stderr)
             if on_progress:
-                on_progress(name, 0, len(jobs))
+                status = "blocked" if is_blocked_error(str(exc)) else "failed"
+                on_progress(name, 0, len(jobs), status, str(exc))
 
     # Query sources: per query, no location (they are remote-only boards)
     for q in queries:
         for name, fn in query_srcs:
+            scanning(name)
             try:
                 take(name, fn(q))
                 record(name, True)
             except Exception as exc:
                 record(name, False, str(exc))
                 print(f"[scan] {name} '{q}' failed: {exc}", file=sys.stderr)
+                if on_progress:
+                    status = "blocked" if is_blocked_error(str(exc)) else "failed"
+                    on_progress(name, 0, len(jobs), status, str(exc))
             time.sleep(0.3)
 
         # Location-aware sources: per query, per location the board covers
@@ -173,6 +185,7 @@ def run_scan(
             for loc in passes:
                 if accepts is not None and not accepts(loc):
                     continue
+                scanning(name)
                 try:
                     take(name, fn(q, loc))
                     record(name, True)
@@ -182,6 +195,9 @@ def run_scan(
                         f"[scan] {name} '{q}' @ '{loc}' failed: {exc}",
                         file=sys.stderr,
                     )
+                    if on_progress:
+                        status = "blocked" if is_blocked_error(str(exc)) else "failed"
+                        on_progress(name, 0, len(jobs), status, str(exc))
                 time.sleep(0.3)
 
     return jobs, counts, health

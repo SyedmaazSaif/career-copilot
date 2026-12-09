@@ -18,6 +18,8 @@ from typing import Callable
 import requests
 from bs4 import BeautifulSoup
 
+from .http_client import is_blocked_error, looks_blocked_html, robots_allows
+
 HEADERS = {
     "User-Agent": (
         "career-copilot/0.9.1 (+https://github.com/SyedmaazSaif/"
@@ -25,6 +27,24 @@ HEADERS = {
     ),
     "Accept": "application/json, text/html, application/xml, */*",
 }
+
+
+def _get(url: str, timeout: int = 25):
+    """GET a URL and raise a short human reason on hard failure.
+
+    Returns the response. Raises RuntimeError("HTTP 4xx"/"timeout"/"request
+    failed") so a scan can mark the source as failed instead of silently
+    empty. The bytes fetched are unchanged; only the error is surfaced.
+    """
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=timeout)
+    except requests.exceptions.Timeout as exc:
+        raise RuntimeError("timeout") from exc
+    except requests.exceptions.RequestException as exc:
+        raise RuntimeError("request failed") from exc
+    if r.status_code != 200:
+        raise RuntimeError(f"HTTP {r.status_code}")
+    return r
 
 
 def _norm(source: str, title: str, company: str, location: str, url: str,
@@ -73,14 +93,13 @@ def _split_title_company(title: str, company: str) -> tuple[str, str]:
 
 def fetch_rss(url: str, label: str = "") -> list[dict]:
     src = f"rss:{label or url[:24]}"
+    r = _get(url)
     try:
-        r = requests.get(url, headers=HEADERS, timeout=25)
-        if r.status_code != 200:
-            return []
         return _parse_rss(r.content, src)
+    except RuntimeError:
+        raise
     except Exception as exc:
-        print(f"[custom rss] {url} failed: {exc}", file=sys.stderr)
-        return []
+        raise RuntimeError(f"could not parse feed: {exc}") from exc
 
 
 def _parse_rss(content: bytes, src: str) -> list[dict]:
@@ -165,110 +184,109 @@ def _parse_json_feed(data, src: str) -> list[dict]:
 def fetch_feed(url: str, label: str = "") -> list[dict]:
     """Any job feed URL: works out by itself whether it is RSS/Atom or JSON."""
     src = f"feed:{label or url[:24]}"
+    r = _get(url)
     try:
-        r = requests.get(url, headers=HEADERS, timeout=25)
-        if r.status_code != 200:
-            print(f"[custom feed] {url} returned HTTP {r.status_code}", file=sys.stderr)
-            return []
         body = r.content.lstrip()
         ctype = r.headers.get("content-type", "").lower()
         if "json" in ctype or body[:1] in (b"{", b"["):
             return _parse_json_feed(r.json(), src)
         return _parse_rss(body, src)
+    except RuntimeError:
+        raise
     except Exception as exc:
-        print(f"[custom feed] {url} failed: {exc}", file=sys.stderr)
-        return []
+        raise RuntimeError(f"could not parse feed: {exc}") from exc
 
 
 def fetch_greenhouse(company: str) -> list[dict]:
     slug = company.strip().rstrip("/").split("/")[-1]
-    try:
-        r = requests.get(
-            f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true",
-            headers=HEADERS, timeout=25,
-        )
-        if r.status_code != 200:
-            return []
-        out = []
-        for j in r.json().get("jobs", []):
-            out.append(_norm(
-                f"greenhouse:{slug}",
-                j.get("title", ""),
-                (j.get("company_name") or slug),
-                (j.get("location", {}) or {}).get("name", "Remote"),
-                j.get("absolute_url", ""),
-                _strip_html(j.get("content", "")),
-                j.get("updated_at", ""),
-            ))
-        return out
-    except Exception as exc:
-        print(f"[greenhouse] {company} failed: {exc}", file=sys.stderr)
-        return []
+    r = _get(
+        f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true"
+    )
+    out = []
+    for j in r.json().get("jobs", []):
+        out.append(_norm(
+            f"greenhouse:{slug}",
+            j.get("title", ""),
+            (j.get("company_name") or slug),
+            (j.get("location", {}) or {}).get("name", "Remote"),
+            j.get("absolute_url", ""),
+            _strip_html(j.get("content", "")),
+            j.get("updated_at", ""),
+        ))
+    return out
 
 
 def fetch_lever(company: str) -> list[dict]:
     slug = company.strip().rstrip("/").split("/")[-1]
-    try:
-        r = requests.get(
-            f"https://api.lever.co/v0/postings/{slug}?mode=json",
-            headers=HEADERS, timeout=25,
-        )
-        if r.status_code != 200:
-            return []
-        out = []
-        for j in r.json():
-            cat = j.get("categories", {}) or {}
-            out.append(_norm(
-                f"lever:{slug}",
-                j.get("text", ""),
-                slug,
-                cat.get("location", "Remote"),
-                j.get("hostedUrl", ""),
-                _strip_html(j.get("descriptionPlain") or j.get("description", "")),
-                "",
-            ))
-        return out
-    except Exception as exc:
-        print(f"[lever] {company} failed: {exc}", file=sys.stderr)
-        return []
+    r = _get(f"https://api.lever.co/v0/postings/{slug}?mode=json")
+    out = []
+    for j in r.json():
+        cat = j.get("categories", {}) or {}
+        out.append(_norm(
+            f"lever:{slug}",
+            j.get("text", ""),
+            slug,
+            cat.get("location", "Remote"),
+            j.get("hostedUrl", ""),
+            _strip_html(j.get("descriptionPlain") or j.get("description", "")),
+            "",
+        ))
+    return out
 
 
 def fetch_ashby(company: str) -> list[dict]:
     """A company's Ashby board (public JSON API)."""
     slug = company.strip().rstrip("/").split("/")[-1]
-    try:
-        r = requests.get(
-            f"https://api.ashbyhq.com/posting-api/job-board/{slug}",
-            headers=HEADERS, timeout=25,
-        )
-        if r.status_code != 200:
-            return []
-        out = []
-        for j in r.json().get("jobs", []):
-            loc = j.get("location")
-            if isinstance(loc, dict):
-                loc = loc.get("name") or "Remote"
-            out.append(_norm(
-                f"ashby:{slug}",
-                j.get("title", ""),
-                slug,
-                loc or "Remote",
-                j.get("jobUrl") or j.get("applyUrl", ""),
-                _strip_html(j.get("descriptionHtml") or j.get("description", "")),
-                j.get("publishedAt", ""),
-            ))
-        return out
-    except Exception as exc:
-        print(f"[ashby] {company} failed: {exc}", file=sys.stderr)
-        return []
+    r = _get(f"https://api.ashbyhq.com/posting-api/job-board/{slug}")
+    out = []
+    for j in r.json().get("jobs", []):
+        loc = j.get("location")
+        if isinstance(loc, dict):
+            loc = loc.get("name") or "Remote"
+        out.append(_norm(
+            f"ashby:{slug}",
+            j.get("title", ""),
+            slug,
+            loc or "Remote",
+            j.get("jobUrl") or j.get("applyUrl", ""),
+            _strip_html(j.get("descriptionHtml") or j.get("description", "")),
+            j.get("publishedAt", ""),
+        ))
+    return out
 
 
-def fetch_single_job(url: str) -> dict | None:
-    """Best-effort extraction of one job posting from a page URL."""
+def fetch_single_job(url: str, raise_on_error: bool = False) -> dict | None:
+    """Best-effort extraction of one job posting from a page URL.
+
+    Returns None when no job could be read (no title, or a hard failure with
+    `raise_on_error=False`). With `raise_on_error=True`, hard failures raise a
+    short RuntimeError reason instead, so the scan can mark the source blocked
+    (bots refused) or failed (a real error).
+    """
+    if not robots_allows(url):
+        if raise_on_error:
+            raise RuntimeError("blocked by robots.txt")
+        return None
     try:
         r = requests.get(url, headers=HEADERS, timeout=25)
-        if r.status_code != 200:
-            return None
+    except requests.exceptions.Timeout as exc:
+        if raise_on_error:
+            raise RuntimeError("timeout") from exc
+        return None
+    except requests.exceptions.RequestException as exc:
+        if raise_on_error:
+            raise RuntimeError("request failed") from exc
+        print(f"[single job] {url} failed: {exc}", file=sys.stderr)
+        return None
+    if r.status_code != 200:
+        if raise_on_error:
+            raise RuntimeError(f"HTTP {r.status_code}")
+        return None
+    if looks_blocked_html(r.text):
+        if raise_on_error:
+            raise RuntimeError("blocked by the site (captcha / access denied)")
+        return None
+    try:
         soup = BeautifulSoup(r.text, "html.parser")
 
         def meta(prop):
@@ -289,16 +307,23 @@ def fetch_single_job(url: str) -> dict | None:
             return None
         return _norm("manual", title, company, "Unknown", url, description)
     except Exception as exc:
+        if raise_on_error:
+            raise RuntimeError(f"could not parse page: {exc}") from exc
         print(f"[single job] {url} failed: {exc}", file=sys.stderr)
         return None
 
 
 def fetch_generic(url: str, label: str = "") -> list[dict]:
-    """Very best-effort: treat the page as a single posting."""
-    job = fetch_single_job(url)
+    """Very best-effort: treat the page as a single posting.
+
+    Raises a short reason when nothing can be read, so a url: source that is
+    blocked or unparseable shows as failed rather than silently empty.
+    """
+    job = fetch_single_job(url, raise_on_error=True)
     if job:
         job["source"] = f"url:{label or url[:24]}"
-    return [job] if job else []
+        return [job]
+    raise RuntimeError("no parser matched this page")
 
 
 def _detect_ats(text: str) -> tuple[str | None, str | None]:
@@ -336,14 +361,10 @@ def fetch_company(url: str, label: str = "") -> list[dict]:
     kind, slug = _detect_ats(url)
     if kind:
         return _fetch_by_kind(kind, slug, label)
-    try:
-        r = requests.get(url, headers=HEADERS, timeout=25)
-        if r.status_code == 200:
-            kind, slug = _detect_ats(r.text)
-            if kind:
-                return _fetch_by_kind(kind, slug, label)
-    except Exception as exc:
-        print(f"[company] {url} failed: {exc}", file=sys.stderr)
+    r = _get(url)
+    kind, slug = _detect_ats(r.text)
+    if kind:
+        return _fetch_by_kind(kind, slug, label)
     return fetch_generic(url, label)
 
 
@@ -359,7 +380,7 @@ _DISPATCH: dict[str, Callable] = {
 
 
 def run_custom_sources(
-    sources: list, on_progress: Callable[[str, int, int], None] | None = None
+    sources: list, on_progress: Callable[[str, int, int, str | None, str], None] | None = None
 ) -> tuple[list[dict], dict]:
     """sources: list of objects with .kind, .value, .label, .enabled."""
     jobs: list[dict] = []
@@ -371,11 +392,18 @@ def run_custom_sources(
         fn = _DISPATCH.get(s.kind)
         if not fn or not s.value:
             continue
+        name = f"{s.kind}:{s.label or s.value}"[:40]
+        if on_progress:
+            on_progress(name, 0, len(jobs), "scanning", "")
         try:
             batch = fn(s.value, s.label) if s.kind in ("feed", "rss", "url", "company") else fn(s.value)
         except Exception as exc:
             print(f"[custom {s.kind}] {s.value} failed: {exc}", file=sys.stderr)
-            batch = []
+            if on_progress:
+                status = "blocked" if is_blocked_error(str(exc)) else "failed"
+                on_progress(name, 0, len(jobs), status, str(exc))
+            counts[name] = 0
+            continue
         added = 0
         for j in batch:
             u = j.get("url", "")
@@ -384,10 +412,9 @@ def run_custom_sources(
             seen.add(u)
             jobs.append(j)
             added += 1
-        name = f"{s.kind}:{s.label or s.value}"[:40]
         counts[name] = added
         if on_progress:
-            on_progress(name, added, len(jobs))
+            on_progress(name, added, len(jobs), "done", "")
     return jobs, counts
 
 
@@ -396,4 +423,8 @@ def test_source(kind: str, value: str, label: str = "") -> list[dict]:
     fn = _DISPATCH.get(kind)
     if not fn or not value.strip():
         return []
-    return fn(value.strip(), label) if kind in ("feed", "rss", "url", "company") else fn(value.strip())
+    try:
+        return fn(value.strip(), label) if kind in ("feed", "rss", "url", "company") else fn(value.strip())
+    except Exception as exc:
+        print(f"[test {kind}] {value} failed: {exc}", file=sys.stderr)
+        return []

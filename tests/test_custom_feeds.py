@@ -67,9 +67,14 @@ class FeedTests(unittest.TestCase):
         j = jobs[0]
         self.assertEqual((j["title"], j["company"], j["location"]), ("Product Owner", "Initech", "Berlin"))
 
-    def test_bad_feed_returns_empty(self):
+    def test_bad_feed_raises_so_scan_can_mark_failed(self):
+        # A feed that can't be parsed raises (so run_custom_sources records it
+        # as "failed" rather than silently empty); test_source still returns []
+        # so the Settings "Test" button never crashes.
         with mock.patch.object(cs.requests, "get", return_value=FakeResp(b"<html>nope", "text/html")):
-            self.assertEqual(cs.fetch_feed("https://ex.com/x"), [])
+            with self.assertRaises(RuntimeError):
+                cs.fetch_feed("https://ex.com/x")
+            self.assertEqual(cs.test_source("feed", "https://ex.com/x"), [])
 
     def test_test_source_dispatches_feed(self):
         with mock.patch.object(cs.requests, "get", return_value=FakeResp(RSS, "application/xml")):

@@ -80,6 +80,7 @@ def fetch_workable(slug: str) -> list[dict]:
     data = get_json(
         f"https://apply.workable.com/api/v1/widget/accounts/{slug}",
         params={"details": "true"},
+        raise_on_error=True,
     )
     if not isinstance(data, dict):
         return []
@@ -113,7 +114,7 @@ def fetch_workable(slug: str) -> list[dict]:
 
 def fetch_recruitee(slug: str) -> list[dict]:
     """Recruitee's public offers API (verified live)."""
-    data = get_json(f"https://{slug}.recruitee.com/api/offers")
+    data = get_json(f"https://{slug}.recruitee.com/api/offers", raise_on_error=True)
     if not isinstance(data, dict):
         return []
     offers = data.get("offers") or []
@@ -141,7 +142,7 @@ def fetch_recruitee(slug: str) -> list[dict]:
 def fetch_teamtailor(slug: str) -> list[dict]:
     """Teamtailor's public job board exposes a JSON Feed at
     {slug}.teamtailor.com/jobs.json (verified live)."""
-    data = get_json(f"https://{slug}.teamtailor.com/jobs.json")
+    data = get_json(f"https://{slug}.teamtailor.com/jobs.json", raise_on_error=True)
     if not isinstance(data, dict):
         return []
     out: list[dict] = []
@@ -198,13 +199,13 @@ def fetch_rss_board(slug: str) -> list[dict]:
     """A generic RSS/Atom jobs feed (e.g. a WordPress jobs feed). The channel
     title becomes the company name; each item is a job. `slug` is the feed URL."""
     feed_url = (slug or "").strip()
-    text = get_text(feed_url)
+    text = get_text(feed_url, raise_on_error=True)
     if not text:
         return []
     try:
         root = ET.fromstring(text)
-    except Exception:
-        return []
+    except Exception as exc:
+        raise RuntimeError(f"invalid feed XML: {exc}") from exc
     company = ""
     channel = root.find("channel")
     if channel is not None:
@@ -244,7 +245,7 @@ def fetch_optiver(slug: str = "") -> list[dict]:
     /join-us/jobs/ posting. Parse the sitemap and derive the title and location
     from the URL path (department/city/slug). Titles are approximate (no
     description is fetched), which is a known limit."""
-    xml = get_text("https://www.optiver.com/sitemap.xml")
+    xml = get_text("https://www.optiver.com/sitemap.xml", raise_on_error=True)
     if not xml:
         return []
     urls = re.findall(r"<loc>(https?://[^<]+)</loc>", xml)
@@ -289,12 +290,14 @@ _FETCHERS = {
 
 
 def fetch_board(kind: str, slug: str) -> list[dict]:
-    """Fetch all open jobs for one ATS board. Never raises; [] on failure."""
+    """Fetch all open jobs for one ATS board.
+
+    Raises a short RuntimeError on hard failure (blocked, timeout, bad feed) so
+    a scan can tell a broken board from an empty one. Callers that need the
+    old never-raise behaviour catch it themselves (resolver) or call
+    `fetch_board` through `fetch_registry_jobs`, which records the error.
+    """
     fn = _FETCHERS.get(kind)
     if not fn or not slug:
         return []
-    try:
-        return fn(slug.strip())
-    except Exception as exc:
-        print(f"[ats:{kind}] {slug} failed: {exc}", file=sys.stderr)
-        return []
+    return fn(slug.strip())

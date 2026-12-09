@@ -362,6 +362,10 @@ class ScrapeRun(Base):
     # the list being kept clean rather than only growing.
     total_closed: Mapped[int] = mapped_column(Integer, default=0)
     source_counts: Mapped[dict] = mapped_column(JSON, default=dict)
-    # Per-source health: {source: {fetched, errors, error}}.
+    # Per-source health: {source: {fetched, status, error}}. `status` is one of
+    # waiting|scanning|done|failed, written live as each source reports.
     source_health: Mapped[dict] = mapped_column(JSON, default=dict)
+    # Ordered full source list for this scan: [{key, type, name, ...}], so the
+    # UI can group/sort the breakdown and show total sources even after reload.
+    source_list: Mapped[list] = mapped_column(JSON, default=list)
     error: Mapped[str] = mapped_column(Text, default="")

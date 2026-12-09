@@ -19,6 +19,38 @@ from urllib.parse import urlparse
 import requests
 
 APP_NAME = "career-copilot"
+
+# Substrings (lowercased) that mean a source blocked bots rather than failed.
+# Kept conservative: these are the signals sites actually send when they refuse
+# automated access, never a real network/parse error.
+_BLOCK_ERROR_MARKERS = (
+    "403", "429", "captcha", "access denied", "cloudflare",
+    "forbidden", "robot", "blocked", "just a moment",
+    "attention required", "verify you are human",
+)
+
+# Markers of a bot-block / captcha page that answered HTTP 200 (so the status
+# code alone can't tell us). "cloudflare" is deliberately omitted: many legit
+# pages reference it, but the challenge markers below are specific.
+_BLOCK_PAGE_MARKERS = (
+    "captcha", "access denied", "cf-challenge", "just a moment",
+    "attention required", "verify you are human", "enable javascript and cookies",
+    "robot check", "not a robot",
+)
+
+
+def is_blocked_error(reason: str) -> bool:
+    """True when a fetch error is bot blocking (403/429, captcha, robots.txt)
+    rather than a real error (timeout, bad URL, parse failure)."""
+    r = (reason or "").lower()
+    return any(m in r for m in _BLOCK_ERROR_MARKERS)
+
+
+def looks_blocked_html(text: str) -> bool:
+    """True when a fetched HTML page looks like a bot-block / captcha page
+    despite returning HTTP 200."""
+    t = (text or "")[:4000].lower()
+    return any(m in t for m in _BLOCK_PAGE_MARKERS)
 APP_VERSION = "0.9.1"
 APP_URL = "https://github.com/SyedmaazSaif/career-copilot"
 
@@ -67,10 +99,14 @@ def get_json(
     cache_ttl: float = DEFAULT_CACHE_TTL,
     timeout: int = DEFAULT_TIMEOUT,
     headers: dict | None = None,
+    raise_on_error: bool = False,
 ) -> object | None:
     """GET and parse JSON, throttled per host, with backoff and caching.
 
-    Returns the parsed JSON value, or None if the host keeps failing.
+    Returns the parsed JSON value, or None if the host keeps failing. With
+    `raise_on_error=True`, persistent failure raises RuntimeError with a short
+    human reason ("HTTP 403", "timeout", …) so a scan can tell a broken source
+    from an empty one. The fetched data is identical either way.
     """
     key = _cache_key(url, params)
     now = time.time()
@@ -87,24 +123,35 @@ def get_json(
     if headers:
         hdrs.update(headers)
 
+    reason = "could not fetch"
     attempt = 0
     while attempt < 3:
         try:
             r = requests.get(url, params=params, headers=hdrs, timeout=timeout)
             if r.status_code == 429 or r.status_code >= 500:
+                reason = f"HTTP {r.status_code} (retrying)"
                 attempt += 1
                 time.sleep(2 ** attempt)  # 2s, 4s, 8s
                 continue
             if r.status_code != 200:
+                reason = f"HTTP {r.status_code}"
+                if raise_on_error:
+                    raise RuntimeError(reason)
                 return None
             _cache[key] = (time.time(), r.text)
             try:
                 return r.json()
             except Exception:
+                reason = "invalid JSON response"
+                if raise_on_error:
+                    raise RuntimeError(reason)
                 return None
-        except requests.RequestException:
+        except requests.RequestException as exc:
+            reason = "timeout" if isinstance(exc, requests.Timeout) else "request failed"
             attempt += 1
             time.sleep(2 ** attempt)
+    if raise_on_error:
+        raise RuntimeError(reason)
     return None
 
 
@@ -150,10 +197,13 @@ def get_text(
     cache_ttl: float = DEFAULT_CACHE_TTL,
     timeout: int = DEFAULT_TIMEOUT,
     headers: dict | None = None,
+    raise_on_error: bool = False,
 ) -> str | None:
     """GET raw text, throttled per host, with backoff and caching.
 
-    Returns the response body, or None on persistent failure.
+    Returns the response body, or None on persistent failure. With
+    `raise_on_error=True`, persistent failure raises RuntimeError with a short
+    human reason. The fetched data is identical either way.
     """
     key = _cache_key(url, params)
     now = time.time()
@@ -167,19 +217,27 @@ def get_text(
     if headers:
         hdrs.update(headers)
 
+    reason = "could not fetch"
     attempt = 0
     while attempt < 3:
         try:
             r = requests.get(url, params=params, headers=hdrs, timeout=timeout)
             if r.status_code == 429 or r.status_code >= 500:
+                reason = f"HTTP {r.status_code} (retrying)"
                 attempt += 1
                 time.sleep(2 ** attempt)
                 continue
             if r.status_code != 200:
+                reason = f"HTTP {r.status_code}"
+                if raise_on_error:
+                    raise RuntimeError(reason)
                 return None
             _cache[key] = (time.time(), r.text)
             return r.text
-        except requests.RequestException:
+        except requests.RequestException as exc:
+            reason = "timeout" if isinstance(exc, requests.Timeout) else "request failed"
             attempt += 1
             time.sleep(2 ** attempt)
+    if raise_on_error:
+        raise RuntimeError(reason)
     return None

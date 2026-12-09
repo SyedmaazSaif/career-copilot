@@ -217,6 +217,8 @@ class ScrapeRunOut(ORMModel):
     total_new: int
     total_closed: int = 0
     source_counts: dict
+    source_health: dict = {}
+    source_list: list = []
     error: str
 
 

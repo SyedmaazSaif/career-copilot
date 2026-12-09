@@ -11,12 +11,14 @@ Rules:
 """
 from __future__ import annotations
 
+import sys
 from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .ats import ATS_KINDS, detect_ats, fetch_board
+from .http_client import is_blocked_error
 from .models import Company
 
 # Empty or broken for this many consecutive scans -> disabled.
@@ -91,12 +93,25 @@ def fetch_registry_jobs(db: Session, on_progress=None) -> list[dict]:
     records per-board health (empty or broken both count as a failure)."""
     jobs: list[dict] = []
     for c in enabled_companies(db):
-        batch = fetch_board(c.ats, c.slug)
+        key = f"company:{c.ats}:{c.slug}"
+        if on_progress:
+            on_progress(key, 0, len(jobs), "scanning", "")
+        try:
+            batch = fetch_board(c.ats, c.slug)
+            error = ""
+        except Exception as exc:
+            batch = []
+            error = str(exc)
+            print(f"[registry] {key} failed: {exc}", file=sys.stderr)
         record_result(db, c, bool(batch))
         for j in batch:
             jobs.append(j)
         if on_progress:
-            on_progress(f"company:{c.ats}:{c.slug}", len(batch), len(jobs))
+            if error:
+                status = "blocked" if is_blocked_error(error) else "failed"
+            else:
+                status = "done"
+            on_progress(key, len(batch), len(jobs), status, error)
     return jobs
 
 
