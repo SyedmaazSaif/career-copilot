@@ -135,6 +135,22 @@ method. No paid API is ever called either way.
 
 ---
 
+## Autopilot (Beta)
+
+An optional tab that turns the jobs your normal scan already finds into a short,
+ready-to-apply daily list: it filters for roles you can actually take (your home
+country and accepted regions), optionally runs an AI fit review, ranks the
+strongest matches, and prepares a tailored CV + cover letter + answers for each.
+
+- **Off by default.** Turn it on in Settings; until you do, nothing changes.
+- You always click Submit yourself — Autopilot never submits an application,
+  never logs into job sites, and never automates LinkedIn.
+- Everything it does is local: it reuses the same scan, scoring, CV and AI
+  pieces the rest of the app already uses, and stores its own data in new tables
+  only.
+
+---
+
 ## How it works (under the hood)
 
 ```

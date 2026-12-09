@@ -1,6 +1,16 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **Autopilot (Beta) backend + wiring** — on branch `feature/autopilot`. Verified
+  with a live backend restart: `/api/autopilot/settings` returns
+  `enabled:false` (off by default), `/api/autopilot/today` returns 409 while
+  off, `/health` is unchanged, and all 12 routes are registered with no startup
+  error (the three new tables are created by the existing `create_all`).
+  17 new unit tests pass (eligibility rules incl. pay gate and
+  settings-driven home country; AI review fallback + description-hash cache;
+  isolation: off = 409 + inert, a run changes no existing `jobs` columns, and
+  only "I applied" moves a job to Applied via the Jobs page's
+  `_apply_stage_change`). Full suite: 143 tests pass; `npm run build` passes.
 - **Scan "sources" panel redesign** — the scan strip no longer renders the
   wall of per-source monospace text. Default view is compact (jobs found with
   thousands separator, "N of M sources done", a determinate progress bar,
@@ -174,6 +184,14 @@
   weighting, dedup and the auto-growing registry are unit-tested.
 
 ## Partial / unproven
+- **Autopilot (Beta) GUI + real AI** — the whole tab needs Maaz to click
+  through: toggle ON in Settings, the Autopilot tab appearing, Run now
+  producing a funnel + Today list from real scanned jobs, Prepare generating a
+  real CV + cover letter, Open & apply opening the apply window, and I applied
+  moving the job to Applied. A real AI fit review (Ollama is enabled on this
+  machine) and a real "why this role/company" note have not been run here; the
+  code paths are unit-tested with the LLM mocked. Light/dark look of the
+  `ap-` styles needs a visual check.
 - **Scan "sources" panel (live scan + GUI)** — the backend is currently running
   the previous build, so a real live scan was not run against the new code; the
   "failed vs empty" distinction and the breakdown table updating live need a
