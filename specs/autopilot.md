@@ -131,7 +131,10 @@ AI calls, no extra network calls.
    `backend/cv_boundary.py`. Cache by `description_hash`; never re-review an
    unchanged job. If AI is off or unreachable, `final_score = job.score` and the
    UI says "AI review off — using the normal match score".
-   `final_score = round(0.6 * ai_fit + 0.4 * job.score)` when AI ran.
+   `final_score = ai_fit` when AI ran. (Changed 2026-12-09: blending in
+   job.score kept everything under 70 because match scores top out ~41. AI now
+   reviews the best 50 eligible jobs by match score, 10 per run, with no
+   absolute score gate; Today fills with not-yet-reviewed jobs meanwhile.)
 3. **shortlist** — jobs with eligibility not `blocked`, `final_score >=
    min_score`, job stage still "Sourced", not dismissed, not closed, review
    status not `skipped`/`applied`. Sorted by final_score; the top

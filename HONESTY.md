@@ -1,6 +1,37 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **Autopilot fix: random "Failed to fetch" (2026-12-10, Claude via chat, NOT committed)**
+  — likely cause (not confirmed from Maaz's log): the runner held SQLite's
+  write lock while waiting for DeepSeek (up to 10 calls per pass), and also
+  rewrote all ~10k review rows every 10 minutes, so other saves hit
+  "database is locked" (5 s default) and the UI showed "Failed to fetch".
+  This got worse after the 2026-12-09 fix, because AI reviews then actually
+  ran. Fixed in `backend/autopilot/runner.py`: commit the eligibility pass
+  before any AI call, commit each AI result on its own, write only rows that
+  changed, one pass at a time (Run now vs background), and the background
+  loop skips a pass when there is no new scan and no AI review waiting.
+  Verified: new `tests/test_autopilot_locking.py` FAILS against the old
+  behaviour and passes now; 156 tests pass (Linux VM, not the Mac venv).
+  Not verified: the live app on the Mac after restart.
+- **Autopilot fix: empty Today list (2026-12-09, Claude via chat, NOT committed)**
+  — Maaz reported "Autopilot complete" with nothing listed. Causes found in
+  his real DB: (1) the app's match scores top out around 41 (no remote job
+  reached 70), and the AI review only ran for jobs >= 55, so AI never ran and
+  nothing passed; (2) home country was saved as "UTC+5)" (the location parser
+  took the text after the last comma of "Islamabad, Pakistan (PKT, UTC+5)");
+  (3) eligibility scanned the whole description for region words, so
+  "US Only", "Remote Canada", "USA" and Boston jobs were marked "open".
+  Fixed: location-first, word-bounded eligibility (+ US states/cities, region
+  markers); `country_from_location` + auto-repair of the bad saved country;
+  final score = AI fit (no 0.6/0.4 blend); AI reviews the best 50 eligible jobs
+  by match score, 10 per run; Today = AI-strong jobs first, then filled with
+  not-yet-reviewed jobs by match score (card says so); Run now always
+  re-checks (no "nothing new" skip). Verified: 154 tests pass (11 new) in a
+  Linux VM with the same requirements (not the Mac venv); dry run on a copy of
+  his DB with AI off: 469 open / 5,591 unclear / 4,109 blocked, Today shows 10
+  real jobs. Not verified: the app restarted with this code, real DeepSeek
+  reviews, `npm run build` (frontend only gained one note line).
 - **Autopilot (Beta) backend + wiring** — on branch `feature/autopilot`. Verified
   with a live backend restart: `/api/autopilot/settings` returns
   `enabled:false` (off by default), `/api/autopilot/today` returns 409 while

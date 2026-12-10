@@ -91,6 +91,25 @@ class IsolationTests(_DbTestCase):
             self.assertEqual(j.stage, "Applied")
             self.assertIsNotNone(j.applied_at)
 
+    def test_restore_undoes_a_mistaken_i_applied(self):
+        """2026-12-10: Maaz pressed "I applied" by mistake and had no undo."""
+        with self.Session() as db:
+            s = db.get(AutopilotSettings, 1)
+            s.enabled = True
+            db.commit()
+        with self.Session() as db:
+            jid = self.add_job(db).id
+        with self.Session() as db:
+            router.mark_applied(jid, db)
+        with self.Session() as db:
+            self.assertEqual([j["job_id"] for j in router.get_done(db)["jobs"]], [jid])
+            router.restore_job(jid, db)
+        with self.Session() as db:
+            j = db.get(Job, jid)
+            self.assertEqual(j.stage, "Sourced")
+            self.assertIsNone(j.applied_at)
+            self.assertEqual(router.get_done(db)["jobs"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

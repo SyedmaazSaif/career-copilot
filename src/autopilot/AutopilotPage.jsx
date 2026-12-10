@@ -5,6 +5,7 @@ import "./autopilot.css";
 const VIEWS = [
   { id: "today", label: "Today" },
   { id: "eligible", label: "All eligible" },
+  { id: "done", label: "Applied & skipped" },
   { id: "answers", label: "Answer bank" },
   { id: "settings", label: "Autopilot settings" },
 ];
@@ -17,7 +18,7 @@ function copy(text) {
   }
 }
 
-function JobCard({ job, onAction, onOpenApply }) {
+function JobCard({ job, onAction, onOpenApply, busy }) {
   const [showAnswers, setShowAnswers] = useState(false);
   const [pack, setPack] = useState(null);
   const ready = job.status === "pack_ready" && !!job.cv_pack_id;
@@ -74,10 +75,25 @@ function JobCard({ job, onAction, onOpenApply }) {
       {!job.ai_review && job.ai_reasons?.length === 0 && (
         <p className="ap-note">AI review off — using the normal match score.</p>
       )}
+      {job.ai_review && !job.ai_reviewed && (
+        <p className="ap-note">Not AI-reviewed yet — ranked by the normal match score.</p>
+      )}
 
       <div className="ap-card-actions">
-        {!ready ? (
-          <button onClick={() => onAction("prepare", job)}>Prepare</button>
+        {(job.status === "applied" || job.status === "skipped") ? (
+          <>
+            <span className="ap-note">{job.status === "applied" ? "Marked applied" : "Skipped"}</span>
+            <button onClick={() => onAction("restore", job)}>Put back on my list</button>
+          </>
+        ) : !ready ? (
+          busy === `prepare-${job.job_id}` || busy === "prepare-today" ? (
+            <span className="ap-working" role="status">
+              <span className="ap-spinner" aria-hidden="true" />
+              Preparing CV, cover letter and answers… this takes about a minute
+            </span>
+          ) : (
+            <button onClick={() => onAction("prepare", job)} disabled={!!busy}>Prepare</button>
+          )
         ) : (
           <>
             <button className="primary" onClick={() => onOpenApply(job)}>
@@ -123,6 +139,7 @@ export default function AutopilotPage() {
   const [status, setStatus] = useState(null);
   const [today, setToday] = useState(null);
   const [eligible, setEligible] = useState(null);
+  const [done, setDone] = useState(null);
   const [answers, setAnswers] = useState(null);
   const [settings, setSettings] = useState(null);
   const [busy, setBusy] = useState(null);
@@ -131,14 +148,16 @@ export default function AutopilotPage() {
 
   const load = useCallback(async () => {
     try {
-      const [st, t, e] = await Promise.all([
+      const [st, t, e, d] = await Promise.all([
         autopilotApi.status(),
         autopilotApi.today(),
         autopilotApi.eligible(),
+        autopilotApi.done(),
       ]);
       setStatus(st);
       setToday(t);
       setEligible(e);
+      setDone(d);
       setError(null);
     } catch (err) {
       setError(err.message);
@@ -172,7 +191,7 @@ export default function AutopilotPage() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 4000);
+    const t = setTimeout(() => setToast(null), toast.undoJob ? 10000 : 4000);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -195,7 +214,18 @@ export default function AutopilotPage() {
       if (action === "prepare") await autopilotApi.prepare(job.job_id);
       if (action === "applied") await autopilotApi.applied(job.job_id);
       if (action === "skip") await autopilotApi.skip(job.job_id);
+      if (action === "restore") await autopilotApi.restore(job.job_id);
       await load();
+      if (action === "applied" || action === "skip") {
+        setToast({
+          text: `${action === "applied" ? "Marked applied" : "Skipped"}: ${job.title}`,
+          undoJob: job,
+        });
+      } else if (action === "prepare") {
+        setToast({ text: `Ready to apply: ${job.title}` });
+      } else if (action === "restore") {
+        setToast({ text: `Back on your list: ${job.title}` });
+      }
     } catch (e) {
       setError(e.message);
     } finally {
@@ -208,8 +238,12 @@ export default function AutopilotPage() {
       const pack = await autopilotApi.pack(job.job_id);
       const url = job.direct_url || job.url || "";
       const cvPath = pack.cv_path || "";
-      if (window.copilot?.openApply) {
-        window.copilot.openApply(url, cvPath);
+      // Open the job in the laptop's own browser (Chrome/Safari, with the
+      // user's logins), not the in-app window. The tailored CV is shown in
+      // Finder at the same time so it is one drag into the application form.
+      if (window.copilot?.openExternal) {
+        window.copilot.openExternal(url);
+        if (cvPath && window.copilot.showItem) window.copilot.showItem(cvPath);
       } else {
         window.open(url, "_blank", "noopener");
       }
@@ -231,7 +265,8 @@ export default function AutopilotPage() {
     }
   }
 
-  const jobs = view === "today" ? (today?.jobs || []) : (eligible?.jobs || []);
+  const jobs =
+    view === "today" ? (today?.jobs || []) : view === "done" ? (done?.jobs || []) : (eligible?.jobs || []);
   const funnel = (view === "today" ? today?.funnel : eligible?.funnel) || status?.funnel;
 
   return (
@@ -259,7 +294,24 @@ export default function AutopilotPage() {
       </header>
 
       {error && <div className="banner error">{error}</div>}
-      {toast && <div className="banner ok">{toast.text}</div>}
+      {toast && (
+        <div className="banner ok">
+          {toast.text}
+          {toast.undoJob && (
+            <button
+              className="link-btn"
+              style={{ marginLeft: 12 }}
+              onClick={() => {
+                const j = toast.undoJob;
+                setToast(null);
+                onAction("restore", j);
+              }}
+            >
+              Undo
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="jx-tabs" role="tablist" aria-label="Autopilot views">
         {VIEWS.map((v) => (
@@ -275,25 +327,27 @@ export default function AutopilotPage() {
         ))}
       </div>
 
-      {(view === "today" || view === "eligible") && (
+      {(view === "today" || view === "eligible" || view === "done") && (
         <>
           {view === "today" && (
             <div className="ap-toolbar">
               <button className="btn-secondary" onClick={prepareToday} disabled={busy === "prepare-today"}>
-                {busy === "prepare-today" ? "Preparing…" : "Prepare all"}
+                {busy === "prepare-today" ? `Preparing ${jobs.filter((j) => j.status !== "pack_ready").length} jobs… a few minutes` : "Prepare all"}
               </button>
             </div>
           )}
           {jobs.length === 0 ? (
             <div className="ap-empty">
-              {status && !status.enabled
+              {view === "done"
+                ? "Nothing applied or skipped from Autopilot yet."
+                : status && !status.enabled
                 ? "Autopilot is off — turn it on in Settings."
                 : "Nothing here yet — run a scan on the Jobs page, then press Run now."}
             </div>
           ) : (
             <div className="ap-list">
               {jobs.map((j) => (
-                <JobCard key={j.job_id} job={j} onAction={onAction} onOpenApply={openApply} />
+                <JobCard key={j.job_id} job={j} onAction={onAction} onOpenApply={openApply} busy={busy} />
               ))}
             </div>
           )}

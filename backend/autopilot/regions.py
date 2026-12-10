@@ -39,3 +39,26 @@ def default_regions_for(country: str) -> list[str]:
 
 def known_countries() -> list[str]:
     return sorted(_REGIONS.keys())
+
+
+def country_from_location(location: str) -> str:
+    """Best-guess country from a free-text location such as
+    "Islamabad, Pakistan (PKT, UTC+5)" -> "Pakistan". Brackets are dropped
+    first (the first version took the text after the last comma, which gave
+    "UTC+5)"). Prefers a part that is a known country."""
+    import re
+
+    text = re.sub(r"\([^)]*\)", " ", location or "")
+    parts = [p.strip() for p in text.split(",") if p.strip()]
+    known = set(_REGIONS)
+    for p in reversed(parts):
+        if p.lower() in known:
+            return p
+    return parts[-1] if parts else ""
+
+
+def looks_wrong(country: str) -> bool:
+    """True for a saved home country that is clearly not a country name."""
+    import re
+
+    return bool(re.search(r"[()\d]|utc|gmt", country or "", re.I))

@@ -45,8 +45,10 @@ def profile_text(db: Session) -> str:
 def review_job(db: Session, job, settings) -> dict:
     """Return {"ai_score", "ai_reasons", "ai_gaps", "final_score", "used_ai"}.
 
-    `final_score` is 0.6*ai_fit + 0.4*job.score when AI ran, otherwise it is the
-    normal job.score. Never raises.
+    `final_score` is the AI fit (0-100) when AI ran, otherwise it is the normal
+    job.score. (The first version blended in 40% of job.score, but the app's
+    match scores sit far below 100 -- the best remote job scored 41 -- so the
+    blend kept every job under the 70 threshold.) Never raises.
     """
     fallback = {
         "ai_score": None,
@@ -94,7 +96,7 @@ def review_job(db: Session, job, settings) -> dict:
 
     reasons = _strings("reasons")
     gaps = _strings("gaps")
-    final_score = round(0.6 * fit + 0.4 * (job.score or 0))
+    final_score = fit
     return {
         "ai_score": fit,
         "ai_reasons": reasons,

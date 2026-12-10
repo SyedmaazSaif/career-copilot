@@ -68,6 +68,48 @@ class EligibilityTests(unittest.TestCase):
             "open",
         )
 
+    # Regressions found on real scan data (2026-12-09): description marketing
+    # words and US/Canada/city locations were marked "open".
+    def test_global_in_description_does_not_open_us_only_location(self):
+        j = job(location="US Only", description="We are a global leader. Work anywhere you like in the office.")
+        self.assertEqual(eligibility.check(j, settings())["eligibility"], "blocked")
+
+    def test_remote_canada_blocked_for_pakistan(self):
+        self.assertEqual(eligibility.check(job(location="Remote Canada"), settings())["eligibility"], "blocked")
+
+    def test_us_state_and_city_blocked(self):
+        self.assertEqual(
+            eligibility.check(job(location="Massachusetts - Boston"), settings())["eligibility"], "blocked"
+        )
+
+    def test_remote_united_states_blocked(self):
+        self.assertEqual(
+            eligibility.check(job(location="Remote - United States"), settings())["eligibility"], "blocked"
+        )
+
+    def test_mea_inside_a_word_does_not_count(self):
+        j = job(location="Remote", description="This means you will measure outcomes.")
+        self.assertEqual(eligibility.check(j, settings())["eligibility"], "unclear")
+
+    def test_region_next_to_remote_in_description_opens(self):
+        j = job(location="Remote", description="This role is fully remote (EMEA time zones).")
+        self.assertEqual(eligibility.check(j, settings())["eligibility"], "open")
+
+    def test_region_as_market_in_description_stays_unclear(self):
+        j = job(location="Remote", description="You will grow our Asia business.")
+        self.assertEqual(eligibility.check(j, settings())["eligibility"], "unclear")
+
+    def test_europe_only_region_blocked_for_pakistan(self):
+        self.assertEqual(eligibility.check(job(location="Remote - Europe"), settings())["eligibility"], "blocked")
+
+
+class HomeCountryTests(unittest.TestCase):
+    def test_brackets_are_ignored(self):
+        from backend.autopilot import regions
+        self.assertEqual(regions.country_from_location("Islamabad, Pakistan (PKT, UTC+5)"), "Pakistan")
+        self.assertTrue(regions.looks_wrong("UTC+5)"))
+        self.assertFalse(regions.looks_wrong("Pakistan"))
+
 
 if __name__ == "__main__":
     unittest.main()

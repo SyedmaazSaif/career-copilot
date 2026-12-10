@@ -68,7 +68,7 @@ def _seed_once(db: Session, s) -> None:
     if not s.home_country:
         profile = db.get(Profile, 1)
         if profile and (profile.location or "").strip():
-            s.home_country = profile.location.split(",")[-1].strip()
+            s.home_country = regions.country_from_location(profile.location)
     if not s.accepted_regions:
         s.accepted_regions = regions.default_regions_for(s.home_country)
     if db.query(AutopilotAnswer).count() == 0:
@@ -108,6 +108,7 @@ def _job_out(job: Job, review: AutopilotReview | None, ai_review: bool) -> dict:
         "why_answer": review.why_answer if review else None,
         "cover_letter_path": review.cover_letter_path if review else None,
         "ai_review": ai_review,
+        "ai_reviewed": bool(review and review.ai_score is not None),
     }
 
 
@@ -162,7 +163,7 @@ def _funnel(db: Session, settings) -> dict:
     remote = db.query(Job).filter(Job.work_type == "remote").count()
     reviews = db.query(AutopilotReview).all()
     take = sum(1 for r in reviews if r.eligibility != "blocked")
-    strong = sum(1 for r in reviews if r.eligibility != "blocked" and r.final_score >= settings.min_score)
+    strong = sum(1 for r in reviews if shortlist.is_strong(r, settings))
     return {"remote": remote, "take": take, "strong": strong}
 
 
@@ -238,11 +239,57 @@ def mark_applied(job_id: int, db: Session = Depends(get_db)):
         raise HTTPException(404, "job not found")
     _apply_stage_change(job, "Applied")  # same logic as PATCH /api/jobs/{id}
     review = db.query(AutopilotReview).filter(AutopilotReview.job_id == job_id).first()
-    if review is not None:
-        review.status = "applied"
+    if review is None:  # keep a row so the job shows under "Applied & skipped"
+        review = AutopilotReview(job_id=job_id, eligibility="unclear", final_score=job.score or 0)
+        db.add(review)
+    review.status = "applied"
+    review.updated_at = datetime.utcnow()
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/jobs/{job_id}/restore")
+def restore_job(job_id: int, db: Session = Depends(get_db)):
+    """Undo "I applied" or "Skip": the job goes back on the Autopilot list.
+
+    An "I applied" pressed by mistake is fully undone: the job's stage returns
+    to "Sourced" and its applied date is cleared (only if no reply was logged
+    after it), so the Jobs page and analytics no longer count it as applied.
+    """
+    _enabled_settings(db)
+    job = db.get(Job, job_id)
+    if job is None:
+        raise HTTPException(404, "job not found")
+    review = db.query(AutopilotReview).filter(AutopilotReview.job_id == job_id).first()
+    if review is not None and review.status == "applied" and job.stage == "Applied":
+        job.stage = "Sourced"
+        if job.first_reply_at is None:
+            job.applied_at = None
+    if review is not None and review.status in ("applied", "skipped"):
+        review.status = "pack_ready" if review.cv_pack_id else "new"
         review.updated_at = datetime.utcnow()
     db.commit()
     return {"ok": True}
+
+
+@router.get("/done")
+def get_done(db: Session = Depends(get_db)):
+    """Jobs marked applied or skipped in Autopilot, newest first, so any of
+    them can be restored."""
+    s = _enabled_settings(db)
+    reviews = (
+        db.query(AutopilotReview)
+        .filter(AutopilotReview.status.in_(["applied", "skipped"]))
+        .order_by(AutopilotReview.updated_at.desc())
+        .limit(200)
+        .all()
+    )
+    jobs = []
+    for r in reviews:
+        j = db.get(Job, r.job_id)
+        if j is not None:
+            jobs.append(_job_out(j, r, s.ai_review))
+    return {"funnel": _funnel(db, s), "jobs": jobs}
 
 
 @router.get("/jobs/{job_id}/pack")
