@@ -458,12 +458,25 @@ def classify_work_type(title: str, description: str, location: str) -> str:
 
 
 def classify_employment_type(text: str) -> str:
+    """Full-time | part-time | contract | freelance | fractional |
+    project-based | internship | unknown, from the posting text.
+
+    Specific work-type terms are checked before the broad "contract" and
+    "full-time" buckets so "fractional CMO" and "project-based" roles are
+    labelled as themselves rather than flattened into contract.
+    """
     t = (text or "").lower()
     if "internship" in t or " intern " in t:
         return "internship"
+    if "fractional" in t:
+        return "fractional"
+    if "freelance" in t or "freelancer" in t:
+        return "freelance"
+    if "project-based" in t or "project based" in t:
+        return "project-based"
     if "part-time" in t or "part time" in t:
         return "part-time"
-    if any(k in t for k in ("contract", "contractor", "freelance", "temporary", "fixed-term")):
+    if any(k in t for k in ("contract", "contractor", "temporary", "fixed-term")):
         return "contract"
     if any(k in t for k in ("full-time", "full time", "permanent")):
         return "full-time"
@@ -777,10 +790,14 @@ def derive_queries(profile: dict, limit: int = 15) -> list[str]:
         seen.add(term)
         queries.append(term)
 
+    base_titles: list[str] = []
     for title in profile.get("target_titles") or []:
         add(title)
         # "Senior PM — Consumer Platforms" -> also search the core "Senior PM".
-        add(re.split(r"\s*[—–|·]\s*", title, 1)[0])
+        core = re.split(r"\s*[—–|·]\s*", title, 1)[0]
+        add(core)
+        if core and core.lower() not in {b.lower() for b in base_titles}:
+            base_titles.append(core)
 
     for skill in profile.get("skills") or []:
         for part in skill_parts(skill):
@@ -790,6 +807,16 @@ def derive_queries(profile: dict, limit: int = 15) -> list[str]:
             ]
             if words:
                 add(" ".join(words))
+        if len(queries) >= limit:
+            break
+
+    # Fractional / project-based / contract roles are often posted as the work
+    # type plus the title ("fractional CMO", "project-based product manager"),
+    # so ask the boards for those forms too — still derived from the user's own
+    # titles, never a fixed list.
+    for title in base_titles:
+        for prefix in ("fractional", "project-based", "contract"):
+            add(f"{prefix} {title}")
         if len(queries) >= limit:
             break
 

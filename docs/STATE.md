@@ -64,6 +64,14 @@ commit log is that record.
   fixture test (`tests/test_connectors.py` MuseTests) to assert the parsed job
   matches the app's job-model shape against `tests/fixtures/muse.json` (no
   network in tests).
+- **T8 work-type badge + filter.** Extended `classify_employment_type` to
+  distinguish freelance / fractional / project-based (checked before the broad
+  contract bucket): full-time / part-time / contract / freelance / fractional /
+  project-based / internship / unknown. Added an employment-type badge to each
+  Jobs row (`work-pill work-emp`; JobDetail already shows it as the "Type"
+  fact). `derive_queries` now also searches "fractional <title>",
+  "project-based <title>" and "contract <title>" derived from the user's own
+  titles. `tests/test_work_type.py` (11 tests).
 
 ## Open findings (ranked)
 

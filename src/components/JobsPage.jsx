@@ -644,6 +644,11 @@ export default function JobsPage({ onGoToProfile }) {
                 {job.work_type && job.work_type !== "unknown" && tab !== "remote" && (
                   <span className={`work-pill work-${job.work_type}`}>{job.work_type}</span>
                 )}
+                {job.employment_type && job.employment_type !== "unknown" && (
+                  <span className="work-pill work-emp" title="Work type">
+                    {job.employment_type}
+                  </span>
+                )}
                 {pay && (
                   <span className="pay-pill mono" title={job.salary_text}>
                     {pay}

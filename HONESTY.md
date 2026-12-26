@@ -1,6 +1,11 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **T8 work-type badge + filter.** Work type now classifies freelance,
+  fractional and project-based (not just contract), shows as a badge on each
+  row (and in JobDetail's Type fact), and the scan queries add
+  fractional/project-based/contract + title forms. Verified by 11 tests, full
+  suite 190 and `npm run build`.
 - **T7 The Muse job board.** The Muse API was already wired in; added a polite
   0.3s pause between pages and strengthened the fixture test to assert the full
   app job-model shape against `tests/fixtures/muse.json` (no network). Full
