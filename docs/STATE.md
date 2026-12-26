@@ -53,6 +53,11 @@ commit log is that record.
   whole-word tokens/forms, so "AI" matches a posting that says "AI" but never
   matches "maintain". `SCORE_VERSION` bumped 5 → 6 so cached scores are
   recomputed. `tests/test_short_acronyms.py` (8 tests).
+- **T6 jobs empty state without a resume.** `JobsPage.jsx` now detects (via
+  `/api/profile`, `/api/skills`, `/api/experiences`) whether a resume/profile
+  exists and, when the list is empty and there is nothing to match against,
+  shows a friendly explanation with an **Upload resume** button that jumps to
+  the Profile page. `App.jsx` passes `onGoToProfile={setView("profile")}`.
 
 ## Open findings (ranked)
 

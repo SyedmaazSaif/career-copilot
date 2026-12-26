@@ -257,7 +257,7 @@ export default function App() {
           </div>
         )}
         {view === "profile" && <ProfilePage key={`profile-${reconnects}`} />}
-        {view === "jobs" && <JobsPage key={`jobs-${reconnects}`} />}
+        {view === "jobs" && <JobsPage key={`jobs-${reconnects}`} onGoToProfile={() => setView("profile")} />}
         {view === "settings" && <SettingsPage key={`settings-${reconnects}`} />}
         {view === "autopilot" && autopilotOn && <AutopilotPage key={`autopilot-${reconnects}`} />}
       </main>

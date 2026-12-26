@@ -96,7 +96,7 @@ function normalisedSlug(s) {
   return (s.name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-export default function JobsPage() {
+export default function JobsPage({ onGoToProfile }) {
   const prefs = useMemo(loadPrefs, []);
   const [tab, setTab] = useState(prefs.tab || "remote");
   const [jobs, setJobs] = useState(null);
@@ -135,6 +135,7 @@ export default function JobsPage() {
 
   const [toast, setToast] = useState(null); // {kind, text, jobs?, reason?}
   const [ask, setAsk] = useState(null); // job we may have just applied to
+  const [hasResume, setHasResume] = useState(null); // null = checking, then bool
   const pendingRemoval = useRef(null); // {jobs, reason, timer}
   const applyWatch = useRef(null); // {job, blurred}
   const wasRunning = useRef(false);
@@ -189,6 +190,26 @@ export default function JobsPage() {
   }, [tab, loadDismissed]);
   useEffect(() => {
     api.get("/api/settings/companies").then(setCompanies).catch(() => {});
+  }, []);
+
+  // Whether the user has uploaded a resume or filled in a profile. Drives the
+  // friendly empty state: with nothing to match against, there is nothing to
+  // scan for, and saying so beats an empty table.
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      api.get("/api/profile").catch(() => null),
+      api.get("/api/skills").catch(() => []),
+      api.get("/api/experiences").catch(() => []),
+    ]).then(([profile, skills, exps]) => {
+      if (!alive) return;
+      const p = profile || {};
+      const filled = !!(p.name || p.title || p.summary);
+      setHasResume(filled || (skills || []).length > 0 || (exps || []).length > 0);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // ---------- scanning ----------
@@ -1081,13 +1102,29 @@ export default function JobsPage() {
             <div className="muted">Loading jobs…</div>
           ) : rows.length === 0 ? (
             <div className="empty-panel">
-              <p>
-                {totalInTab === 0
-                  ? tab === "applied"
-                    ? "Nothing applied yet. Press “Mark applied” on a job once you've sent it."
-                    : "No jobs here yet. Press Scan now to pull today's roles."
-                  : "No jobs match all of these filters. Clear one to see more."}
-              </p>
+              {totalInTab === 0 && tab !== "applied" && hasResume === false ? (
+                <>
+                  <p>
+                    No jobs yet because there's no resume or profile to match
+                    against. Upload your resume (or fill in your profile) and the
+                    scanner will search for your roles.
+                  </p>
+                  <button
+                    className="jx-btn primary"
+                    onClick={() => onGoToProfile?.()}
+                  >
+                    Upload resume
+                  </button>
+                </>
+              ) : (
+                <p>
+                  {totalInTab === 0
+                    ? tab === "applied"
+                      ? "Nothing applied yet. Press “Mark applied” on a job once you've sent it."
+                      : "No jobs here yet. Press Scan now to pull today's roles."
+                    : "No jobs match all of these filters. Clear one to see more."}
+                </p>
+              )}
             </div>
           ) : grouped ? (
             <>

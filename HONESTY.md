@@ -1,6 +1,11 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **T6 jobs empty state without a resume.** The Jobs page now detects a missing
+  resume/profile and, instead of an empty table, shows "no jobs yet because
+  there's no resume to match against" with an Upload resume button that opens
+  the Profile page. Verified by `npm run build` and the full suite (179 pass).
+  The actual button and copy need a real launch to click through.
 - **T5 short acronyms in matching.** AI, ML, PM, BA, UX, QA, BI, HR, UI, PO,
   SRE and NLP now survive matching as whole words (matched only as standalone
   tokens, so "ai" never matches inside "maintain"). Verified by 8 tests
