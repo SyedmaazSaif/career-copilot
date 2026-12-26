@@ -40,6 +40,13 @@ commit log is that record.
   and that the backend is token + Host locked. Documented Autopilot and the
   T4–T12 features (work-type / eligibility badges + filters, min-pay USD filter,
   strict filters, desktop alerts).
+- **T4 LinkedIn off by default.** New `OPT_IN_SOURCES = {"linkedin"}` in
+  `backend/scrapers.py` with `default_enabled_sources()` and `reconcile_opt_in()`
+  helpers. Fresh installs seed without LinkedIn; the `init_db` migration drops
+  LinkedIn from existing installs unless `SearchConfig.opted_in_sources` lists it
+  (recorded when the user toggles it in Settings). New `opted_in_sources` column
+  (models.py + db.py column addition). `SettingsPage.jsx` shows a short LinkedIn
+  terms/account-risk warning. `tests/test_linkedin_optin.py` (5 tests).
 
 ## Open findings (ranked)
 

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from .. import taxonomy
 from ..db import get_db
 from ..models import CustomSource, Job, SearchConfig
-from ..scrapers import ALL_SOURCES, DEFAULT_QUERIES
+from ..scrapers import ALL_SOURCES, DEFAULT_QUERIES, OPT_IN_SOURCES
 from ..company_registry import add_company as registry_add_company
 from ..company_site import find_company_site
 from ..custom_scrapers import _detect_ats, test_source
@@ -31,7 +31,7 @@ def _get_or_seed(db: Session) -> SearchConfig:
         config = SearchConfig(
             id=1,
             queries=list(DEFAULT_QUERIES),
-            enabled_sources=list(ALL_SOURCES),
+            enabled_sources=[s for s in ALL_SOURCES if s not in OPT_IN_SOURCES],
             known_sources=list(ALL_SOURCES),
         )
         db.add(config)
@@ -73,6 +73,15 @@ def update_search_config(payload: SearchConfigIn, db: Session = Depends(get_db))
     # keep only known sources, drop blank queries
     config.queries = [q.strip() for q in payload.queries if q.strip()]
     config.enabled_sources = [s for s in payload.enabled_sources if s in ALL_SOURCES]
+    # Record explicit opt-in for opt-in sources (e.g. LinkedIn), so a re-seed
+    # never silently re-enables or drops what the user chose.
+    opted = set(config.opted_in_sources or [])
+    for s in OPT_IN_SOURCES:
+        if s in config.enabled_sources:
+            opted.add(s)
+        else:
+            opted.discard(s)
+    config.opted_in_sources = sorted(opted)
     arr = [a for a in payload.preferred_arrangements if a in _ARRANGEMENTS]
     config.preferred_arrangements = arr or ["remote", "hybrid", "onsite"]
     config.locations = [loc.strip() for loc in payload.locations if loc.strip()]

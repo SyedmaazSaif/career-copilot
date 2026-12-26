@@ -61,6 +61,7 @@ _COLUMN_ADDITIONS = {
         "preferred_arrangements": "JSON",
         "locations": "JSON",
         "known_sources": "JSON",
+        "opted_in_sources": "JSON",
         "shown_categories": "JSON",
         "excluded_categories": "JSON",
         "company_block_list": "JSON",
@@ -266,7 +267,14 @@ def init_db() -> None:
     # Ensure the singleton profile row (id=1) always exists so the UI has a
     # record to edit from the very first launch.
     from .models import Profile, SearchConfig
-    from .scrapers import ALL_SOURCES, DEFAULT_QUERIES, LEGACY_SOURCES
+    from .scrapers import (
+        ALL_SOURCES,
+        DEFAULT_QUERIES,
+        LEGACY_SOURCES,
+        OPT_IN_SOURCES,
+        default_enabled_sources,
+        reconcile_opt_in,
+    )
 
     with SessionLocal() as session:
         if session.get(Profile, 1) is None:
@@ -274,11 +282,12 @@ def init_db() -> None:
         config = session.get(SearchConfig, 1)
         if config is None:
             # Seed with the scraper defaults so a fresh install scans sensibly.
+            # Opt-in sources (LinkedIn) stay off until the user turns them on.
             session.add(
                 SearchConfig(
                     id=1,
                     queries=list(DEFAULT_QUERIES),
-                    enabled_sources=list(ALL_SOURCES),
+                    enabled_sources=default_enabled_sources(),
                     known_sources=list(ALL_SOURCES),
                 )
             )
@@ -292,9 +301,16 @@ def init_db() -> None:
             if fresh or not config.known_sources:
                 enabled = list(config.enabled_sources or [])
                 config.enabled_sources = enabled + [
-                    s for s in fresh if s not in enabled
+                    s for s in fresh if s not in enabled and s not in OPT_IN_SOURCES
                 ]
                 config.known_sources = sorted(known | set(ALL_SOURCES))
+
+            # Opt-in sources run only when explicitly opted in. This also
+            # switches LinkedIn off for installs that predate the opt-in idea
+            # (it used to be on by default); the user re-enables it in Settings.
+            config.enabled_sources = reconcile_opt_in(
+                config.enabled_sources, config.opted_in_sources
+            )
         session.commit()
 
 

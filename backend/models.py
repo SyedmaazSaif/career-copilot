@@ -256,6 +256,10 @@ class SearchConfig(Base):
     # switched on once, on first sight; a board the user switched off stays off,
     # because it is already known.
     known_sources: Mapped[list] = mapped_column(JSON, default=list)
+    # Boards the user explicitly turned on even though they are off by default
+    # (see scrapers.OPT_IN_SOURCES). A source listed here AND in enabled_sources
+    # runs; one that is merely in enabled_sources from an old default does not.
+    opted_in_sources: Mapped[list] = mapped_column(JSON, default=list)
     # Cities/regions to search in addition to the default global/remote pass.
     # Empty = search everywhere (the original behavior).
     locations: Mapped[list] = mapped_column(JSON, default=list)

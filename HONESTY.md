@@ -1,6 +1,12 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **T4 LinkedIn off by default.** New installs and upgraded installs no longer
+  scrape LinkedIn unless the user explicitly turns it on in Settings, where a
+  short warning now says it risks the account and is against LinkedIn's terms.
+  Verified by 5 pure-logic tests (`tests/test_linkedin_optin.py`) and the full
+  suite (171 pass) + `npm run build`. The Settings warning and the on/off toggle
+  need a real app launch to click through.
 - **T3 README honesty.** Removed the stale Kanban-pipeline and "analytics tab"
   claims and deleted `src/components/Kanban.jsx` (grep confirms nothing imports
   it; `npm run build` still passes). The privacy section now states that the

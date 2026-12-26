@@ -478,6 +478,13 @@ export default function SettingsPage() {
         <p className="empty-hint" style={{ marginTop: 0 }}>
           Turn boards on or off. All are free and need no account.
         </p>
+        {config.all_sources.includes("linkedin") && (
+          <p className="empty-hint" style={{ marginTop: 8, color: "var(--amber)" }}>
+            <strong>LinkedIn is off by default.</strong> Turning it on scrapes
+            LinkedIn, which can risk your account and is against LinkedIn's
+            terms of service.
+          </p>
+        )}
         <div className="board-grid">
           {config.all_sources.map((s) => {
             const on = config.enabled_sources.includes(s);

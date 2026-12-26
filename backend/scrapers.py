@@ -80,6 +80,29 @@ LEGACY_SOURCES: list[str] = [
     "remoteok", "linkedin", "hiringcafe", "wellfound",
 ]
 
+# Sources that are OFF by default and only run once the user turns them on
+# explicitly in Settings. LinkedIn scrapes the jobs-guest endpoint, which risks
+# the user's account and is against LinkedIn's terms — so it is never enabled by
+# the default seed nor by the "new board" auto-enable path. See SearchConfig.
+# opted_in_sources in models.py / db.py.
+OPT_IN_SOURCES: set[str] = {"linkedin"}
+
+
+def default_enabled_sources() -> list[str]:
+    """Sources enabled on a fresh install: every board except the opt-in ones."""
+    return [s for s in ALL_SOURCES if s not in OPT_IN_SOURCES]
+
+
+def reconcile_opt_in(enabled: list[str] | None, opted_in: list[str] | None) -> list[str]:
+    """Drop opt-in sources the user has not explicitly opted into.
+
+    This is what keeps LinkedIn off for installs that predate the opt-in idea
+    (where it was on by default) while honouring an explicit re-enable from
+    Settings (which records it in SearchConfig.opted_in_sources).
+    """
+    opted = set(opted_in or [])
+    return [s for s in (enabled or []) if s not in OPT_IN_SOURCES or s in opted]
+
 
 def location_passes(locations: list[str] | None) -> list[str]:
     """The locations to run a location-aware board against: the global pass plus
