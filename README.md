@@ -13,14 +13,15 @@
 
 **Career Copilot is a free job search app for job seekers.** It runs
 your whole job hunt from one desktop window: it scans job boards daily, scores
-every role against your resume, generates tailored ATS-friendly CVs, and tracks
-your job applications through a drag-and-drop Kanban pipeline — with a built-in
-browser so you apply without ever leaving the app.
+every role against your resume, generates tailored ATS-friendly CVs, and keeps
+a simple applied / not-applied list — with a built-in browser so you apply
+without ever leaving the app.
 
 Think of it as a private, local alternative to a job application tracker,
-resume/CV builder, and applicant tracking system rolled into one. Everything runs
-on your own computer. There is **no paid API, no subscription, and no account to
-create.** Your data never leaves your machine.
+resume/CV builder, and applicant tracking system rolled into one. It runs on
+your own computer. There is **no subscription and no account to create.**
+Unless you choose to turn on the optional DeepSeek AI, your data never leaves
+your machine (see **[Your privacy](#your-privacy)**).
 
 **Keywords:** job search, job hunt, job application tracker, resume builder, CV
 generator, ATS resume, AI job search assistant, remote jobs, applicant tracking
@@ -71,8 +72,18 @@ irm https://github.com/SyedmaazSaif/career-copilot/releases/latest/download/inst
   arrangement, visa-friendliness, and domain overlap — shown as a small "match
   meter" gauge. Each score explains itself. A role where you already live is not
   penalised for "requires being based in…".
-- Classifies each job as remote / hybrid / on-site and full-time / contract, with
-  filters for both. Not remote-only.
+- Classifies each job as remote / hybrid / on-site, with a **work-type badge and
+  filter** (full-time, part-time, contract, freelance, fractional,
+  project-based, internship) and an **eligibility badge and filter**
+  (Worldwide / Pakistan OK / Restricted / Unclear) for a Pakistan-based job
+  seeker.
+- **Minimum-pay filter (USD)** — other currencies are converted with a fixed,
+  documented table (no paid API); hourly / monthly / yearly are normalised to
+  annual. Jobs with no pay listed stay visible unless you tick "hide jobs
+  without pay", and a warning badge flags roles that demand US working hours
+  or overlap.
+- **Filters really filter** — every active filter hides non-matching jobs
+  (combined with AND) and the list shows "Showing X of Y jobs".
 - **See what's new.** Every job first found by the latest scan is badged "NEW" on
   the board and in the table. The post-scan banner's "N new" is a link straight
   to them, and the table can filter to new-only or sort by newest first.
@@ -80,8 +91,11 @@ irm https://github.com/SyedmaazSaif/career-copilot/releases/latest/download/inst
   window. Removed jobs are blocklisted, so the next scan cannot resurrect them —
   and Settings lists them with an Undo if you change your mind.
 - De-duplicates the same role posted to several boards, and flags red flags.
-- A Kanban pipeline (Sourced → Applied → Screening → Interview → Offer → Closed)
-  with draggable cards, a filterable jobs table, and an analytics tab.
+- A simple Applied / not-applied list. The app can only ever know whether you
+  applied, so there is no pretend pipeline or analytics.
+- **Desktop alerts** — after a scan, one native notification lists the new
+  strong matches; clicking it opens the app on those jobs, and it never
+  re-alerts the same job (turn it off in Settings).
 
 **Tailored CV**
 - Generate an ATS-friendly Word CV for any job, built from your profile facts
@@ -242,13 +256,22 @@ repo, which does all of the above plus the local-AI offer.
    edit it, and click **Import from YAML**.
 2. Open **Settings** and adjust the search terms and boards if you like.
 3. Open **Jobs** and click **Scan now**. The first scan takes a few minutes.
-4. Drag roles you like into **Applied** and open each one to apply.
+4. Click **Mark applied** on roles you have applied to, and open each one to apply.
 
 ---
 
 ## Your privacy
 
 - Your profile and scanned jobs live only in `backend/data/` on your computer.
+- **Where your text goes.** The optional AI has two modes. **Ollama (local)**
+  keeps everything on your Mac — your profile, CV and job text never leave the
+  machine. **DeepSeek (paid, your own key)** sends your profile, CV and the job
+  text to DeepSeek's servers so it can read and reword them; that data then
+  leaves your computer. Pick the local model if you want nothing to leave the
+  machine.
+- The backend is locked to this app: only the app's own windows can reach it
+  (a per-launch secret token plus a loopback-only Host check), so a random
+  website open in your browser cannot read your profile or CVs.
 - Secrets live in `.env` (git-ignored).
 - Your real `master_profile.yaml` is git-ignored. Only the fake
   `master_profile.example.yaml` template is shared.

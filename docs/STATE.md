@@ -33,6 +33,13 @@ commit log is that record.
   News posting inside a test fixture. `.gitignore` hardened: `*.db`/`*.sqlite*`,
   `.env.*` (with `!.env.example`), `_to_delete/`, and CV pdf/docx/doc anywhere
   (with `!samples/ats-sample-cv.pdf`).
+- **T3 README honesty.** Removed the Kanban-board and "analytics tab" claims (no
+  such UI exists); deleted the unused `src/components/Kanban.jsx` (verified
+  nothing imports it). The privacy section now says plainly that DeepSeek sends
+  profile/CV/job text to DeepSeek's servers while Ollama keeps it on the Mac,
+  and that the backend is token + Host locked. Documented Autopilot and the
+  T4–T12 features (work-type / eligibility badges + filters, min-pay USD filter,
+  strict filters, desktop alerts).
 
 ## Open findings (ranked)
 

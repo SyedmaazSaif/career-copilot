@@ -1,6 +1,11 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **T3 README honesty.** Removed the stale Kanban-pipeline and "analytics tab"
+  claims and deleted `src/components/Kanban.jsx` (grep confirms nothing imports
+  it; `npm run build` still passes). The privacy section now states that the
+  optional DeepSeek AI sends profile/CV/job text to DeepSeek's servers, whereas
+  local Ollama keeps it on the Mac.
 - **T2 auto-push + public-repo privacy audit.** Why auto-push stopped: the
   launchd agent `com.syedmaazsaif.career-copilot.autopush.plist` is missing from
   `~/Library/LaunchAgents/` and no git hooks are installed, so
