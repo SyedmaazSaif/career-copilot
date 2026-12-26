@@ -1,6 +1,18 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **T1 privacy — local API locked down.** The backend no longer answers any
+  website open in the user's browser: CORS is limited to the app's own origins
+  (the Vite dev server and the packaged app's `file://` renderer, whose Origin
+  is `null`), every route except `/health` requires the per-launch
+  `X-Copilot-Token` (a fresh random value each launch, passed
+  Electron → backend env → renderer via preload), and the Host header must be a
+  loopback host (blocks DNS rebinding). Verified: 9 new tests in
+  `tests/test_privacy.py` (wrong-origin preflight refused, no ACAO for a hostile
+  origin, missing/wrong token → 401, bad Host → 403, correct token and allowed
+  origin work, `/health` stays open); full suite 166 pass; `npm run build`
+  passes. Not verified: the real Electron launch (token hand-off through preload
+  into the first renderer request) — needs a GUI launch.
 - **Autopilot fix: random "Failed to fetch" (2026-12-10, Claude via chat, NOT committed)**
   — likely cause (not confirmed from Maaz's log): the runner held SQLite's
   write lock while waiting for DeepSeek (up to 10 calls per pass), and also

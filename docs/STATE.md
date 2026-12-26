@@ -3,6 +3,20 @@
 Living state for the next run. Overwrite, never append. No run history — the
 commit log is that record.
 
+## This job — `fix/review-dec-2026` (in progress)
+
+- **T1 privacy — local API locked down.** `backend/main.py`: CORS limited to the
+  app's own origins (`http://localhost:5173`, `http://127.0.0.1:5173`, `"null"`
+  for the packaged file:// renderer); every route except `/health` requires the
+  per-launch `X-Copilot-Token` (constant-time compare); the Host header must be
+  a loopback host (127.0.0.1/localhost/::1), which blocks DNS rebinding.
+  `electron/main.js` generates a random 32-byte token each launch, passes it to
+  the backend as `COPILOT_TOKEN` and to the renderer via `preload.js` (sync IPC);
+  the two main-process fetches also send the header. `src/api.js` sends
+  `X-Copilot-Token` on every request, falling back to `VITE_COPILOT_TOKEN` for a
+  plain `npm run web` dev browser. New `tests/test_privacy.py` (9 tests) +
+  `pytest.ini` (scopes pytest to `tests/`, away from `_archive-cli-v1/`).
+
 ## Open findings (ranked)
 
 1. **Sources are office/tech-skewed; keyless ATS boards don't reach non-office

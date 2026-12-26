@@ -3,12 +3,14 @@
 Spawned by Electron as a sidecar on launch and killed on quit. Runs fully
 local. No paid API is ever called from here.
 """
+import hmac
 import os
 from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .db import DB_PATH, init_db, rescore_stale_jobs
 from .routers import ai, cover_letter, cv, experiences, importer, jobs, own_cv, portals, profile, settings
@@ -35,14 +37,66 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 app = FastAPI(title="career-copilot", version="0.0.1")
 
-# The frontend runs on the Vite dev server (5173) in dev and from a file URL
-# in the packaged app. Allow both to reach the local backend.
+# ---------------------------------------------------------------------------
+# Local-only API guard. The backend serves the user's profile and CVs, so it
+# must not be readable by any website the user happens to have open in a
+# browser. Three layers:
+#   1. CORS is limited to the app's own origins (the Vite dev server and the
+#      packaged app's file:// renderer, whose Origin is "null"). No wildcard.
+#   2. Every request needs a per-launch secret token in X-Copilot-Token. The
+#      Electron shell generates a fresh one each launch and hands it to the
+#      backend (COPILOT_TOKEN) and the renderer. /health stays open so the
+#      shell's watchdog can tell the backend is alive.
+#   3. The Host header must be a loopback host, which blocks DNS-rebinding
+#      (an attacker's domain resolving to 127.0.0.1 would send its own Host).
+# ---------------------------------------------------------------------------
+
+# Where the renderer can legitimately come from. The packaged app loads from
+# file:// (Origin: null); development loads from Vite on either loopback name.
+_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "null",
+]
+
+# Loopback hostnames the backend answers on (uvicorn is bound to 127.0.0.1).
+_ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+# Per-launch secret, injected by Electron when it spawns this process. Empty in
+# a bare `uvicorn` run, which then serves only /health until a token is set.
+COPILOT_TOKEN = os.getenv("COPILOT_TOKEN", "").strip()
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Copilot-Token"],
 )
+
+
+@app.middleware("http")
+async def local_only_guard(request, call_next):
+    # Host header: only loopback. A malicious page doing DNS rebinding arrives
+    # with its own hostname here, even though the socket is 127.0.0.1.
+    host = (request.headers.get("host") or "").split(":")[0].strip("[]").lower()
+    if host not in _ALLOWED_HOSTS:
+        return JSONResponse(status_code=403, content={"detail": "forbidden host"})
+
+    # Preflight OPTIONS is answered by the CORS layer and never carries the
+    # token, so let it through (still behind the Host check above).
+    if request.method == "OPTIONS":
+        return await call_next(request)
+
+    # The minimal health check is the one endpoint the shell's watchdog may
+    # hit without a token.
+    if request.url.path == "/health":
+        return await call_next(request)
+
+    token = request.headers.get("x-copilot-token", "")
+    if not COPILOT_TOKEN or not hmac.compare_digest(token, COPILOT_TOKEN):
+        return JSONResponse(status_code=401, content={"detail": "missing or invalid token"})
+
+    return await call_next(request)
 
 
 @app.on_event("startup")

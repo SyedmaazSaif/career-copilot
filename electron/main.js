@@ -1,5 +1,6 @@
 const { app, BrowserWindow, WebContentsView, dialog, ipcMain, shell, safeStorage, powerMonitor } = require("electron");
 const { spawn, execFile } = require("child_process");
+const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -9,6 +10,11 @@ const https = require("https");
 const isDev = !app.isPackaged;
 const BACKEND_PORT = 8000;
 const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
+
+// Per-launch secret handed to both the backend (as COPILOT_TOKEN) and the
+// renderer (via preload), so no other origin can read the local API. A fresh
+// value on every launch means a stale value is worthless after the app quits.
+const COPILOT_TOKEN = crypto.randomBytes(32).toString("hex");
 
 // Update check: this app installs by cloning the repo, so the update path is a
 // `git pull`. On launch we read the version in the repo's main branch and, if it
@@ -64,6 +70,12 @@ function checkForUpdates(win) {
 let backendProcess = null;
 let mainWindow = null;
 
+// The renderer reads the secret through preload's synchronous IPC, so the
+// frontend can attach it as a header on its very first request.
+ipcMain.on("copilot-token", (event) => {
+  event.returnValue = COPILOT_TOKEN;
+});
+
 // Resolve the Python interpreter inside the backend venv, tailored to platform.
 function backendPython() {
   const backendDir = path.join(__dirname, "..", "backend");
@@ -96,7 +108,7 @@ function startBackend() {
     ],
     // windowsHide stops Windows from popping a separate console window for the
     // Python sidecar when the app is launched from the hidden VBS wrapper.
-    { cwd, stdio: "inherit", windowsHide: true, env: { ...process.env, AI_API_KEY: aiKey } }
+    { cwd, stdio: "inherit", windowsHide: true, env: { ...process.env, AI_API_KEY: aiKey, COPILOT_TOKEN } }
   );
 
   backendProcess = child;
@@ -604,7 +616,9 @@ ipcMain.handle("show-item", (_event, p) => {
 // away from the job site's upload field.
 ipcMain.handle("apply:attach-cv", async () => {
   try {
-    const res = await fetch(`${BACKEND_URL}/api/own-cv`);
+    const res = await fetch(`${BACKEND_URL}/api/own-cv`, {
+      headers: { "X-Copilot-Token": COPILOT_TOKEN },
+    });
     if (res.ok) {
       const list = await res.json();
       const own = Array.isArray(list) && list[0];
@@ -935,7 +949,9 @@ ipcMain.handle("apply:autofill", async () => {
   if (!t || !t.view) return { ok: false, msg: "No page open" };
   let profile;
   try {
-    const res = await fetch(`${BACKEND_URL}/api/profile`);
+    const res = await fetch(`${BACKEND_URL}/api/profile`, {
+      headers: { "X-Copilot-Token": COPILOT_TOKEN },
+    });
     if (!res.ok) throw new Error("profile " + res.status);
     profile = await res.json();
   } catch (e) {
