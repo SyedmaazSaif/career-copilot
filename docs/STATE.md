@@ -58,6 +58,12 @@ commit log is that record.
   exists and, when the list is empty and there is nothing to match against,
   shows a friendly explanation with an **Upload resume** button that jumps to
   the Profile page. `App.jsx` passes `onGoToProfile={setView("profile")}`.
+- **T7 The Muse job board.** Already present (`fetch_muse` in
+  `backend/aggregators.py`, in RSS_SOURCES, with `MUSE_PAGES = 2` paging limit);
+  added polite rate limiting (0.3s pause between pages) and strengthened the
+  fixture test (`tests/test_connectors.py` MuseTests) to assert the parsed job
+  matches the app's job-model shape against `tests/fixtures/muse.json` (no
+  network in tests).
 
 ## Open findings (ranked)
 

@@ -1,6 +1,10 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **T7 The Muse job board.** The Muse API was already wired in; added a polite
+  0.3s pause between pages and strengthened the fixture test to assert the full
+  app job-model shape against `tests/fixtures/muse.json` (no network). Full
+  suite 179 and `npm run build` pass.
 - **T6 jobs empty state without a resume.** The Jobs page now detects a missing
   resume/profile and, instead of an empty table, shows "no jobs yet because
   there's no resume to match against" with an Upload resume button that opens

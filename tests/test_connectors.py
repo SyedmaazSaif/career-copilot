@@ -27,14 +27,24 @@ class WorkableTests(unittest.TestCase):
 
 
 class MuseTests(unittest.TestCase):
-    def test_parses_jobs(self):
-        with patch("backend.aggregators.get_json", return_value=_load("muse.json")):
+    def test_parses_jobs_into_app_shape(self):
+        payload = _load("muse.json")
+        with patch("backend.aggregators.get_json", return_value=payload), \
+             patch("backend.aggregators.time.sleep"):  # no real pause in tests
             jobs = fetch_muse()
         self.assertGreaterEqual(len(jobs), 1)
         j = jobs[0]
-        self.assertTrue(j["title"])
-        self.assertTrue(j["company"])
-        self.assertTrue(j["url"].startswith("https://"))
+        # Every key the app's job model expects, populated from the fixture.
+        self.assertEqual(j["source"], "muse")
+        self.assertEqual(j["title"], "LPN - Inpatient")
+        self.assertEqual(j["company"], "Methodist Le Bonheur Healthcare")
+        self.assertEqual(j["location"], "Hernando, MS")
+        self.assertTrue(j["url"].startswith("https://www.themuse.com/"))
+        self.assertEqual(j["posted"], "2025-03-06T00:50:37Z")
+        self.assertEqual(j["tags"], [])
+        # The HTML description is stripped to plain text.
+        self.assertTrue(j["description"])
+        self.assertNotIn("<", j["description"])
 
 
 class HackerNewsTests(unittest.TestCase):

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 import re
+import time
 
 from .http_client import get_json
 
@@ -27,7 +28,11 @@ def _strip_html(text: str) -> str:
 
 
 def fetch_muse() -> list[dict]:
-    """The Muse public jobs API (verified live)."""
+    """The Muse public jobs API (verified live).
+
+    Pulls MUSE_PAGES pages (20 jobs each) with a short pause between pages so
+    the free API is never hammered.
+    """
     out: list[dict] = []
     for page in range(MUSE_PAGES):
         data = get_json(
@@ -63,6 +68,10 @@ def fetch_muse() -> list[dict]:
                 "posted": r.get("publication_date") or "",
                 "tags": tags,
             })
+        # Polite rate limit: one page was fetched and parsed, pause before the
+        # next one.
+        if page < MUSE_PAGES - 1:
+            time.sleep(0.3)
     return out
 
 
