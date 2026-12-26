@@ -10,6 +10,15 @@ from __future__ import annotations
 import html
 import re
 
+# Two- and three-letter role acronyms that must survive tokenization and
+# skill/title matching as whole words. They are matched only as standalone
+# tokens (a word boundary on each side), so "ai" never matches inside
+# "maintain" — it only matches a posting that actually says "AI".
+SHORT_ACRONYMS = {
+    "ai", "ml", "pm", "ba", "ux", "qa", "bi", "hr", "ui", "po",
+    "sre", "nlp",
+}
+
 # Only touch text that actually contains a tag or a named/numeric entity, so
 # plain prose containing a stray "<" (e.g. "revenue < $1M") is left alone.
 _LOOKS_HTML = re.compile(r"</?[a-zA-Z][^>]*>|&[a-zA-Z]+;|&#\d+;")

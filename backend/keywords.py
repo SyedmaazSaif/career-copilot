@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models import Experience, Profile, Skill
+from .textutil import SHORT_ACRONYMS
 
 STOPWORDS = set(
     """a an and are as at be but by for from has have in into is it its of on or
@@ -22,7 +23,7 @@ STOPWORDS = set(
     any new now out over under also each need needs""".split()
 )
 
-_TOKEN = re.compile(r"[a-z][a-z0-9+#./-]{2,}")
+_TOKEN = re.compile(r"[a-z][a-z0-9+#./-]{1,}")
 
 
 def _tokens(text: str) -> list[str]:
@@ -30,7 +31,11 @@ def _tokens(text: str) -> list[str]:
     seen: list[str] = []
     for t in _TOKEN.findall((text or "").lower()):
         t = t.strip(".,:;!?")
-        if len(t) < 3:
+        if len(t) < 2:
+            continue
+        # Keep short role acronyms (AI, ML, PM, …) as whole words; drop other
+        # sub-3-letter noise.
+        if len(t) < 3 and t not in SHORT_ACRONYMS:
             continue
         if t not in STOPWORDS and t not in seen:
             seen.append(t)

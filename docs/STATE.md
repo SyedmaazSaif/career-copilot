@@ -47,6 +47,12 @@ commit log is that record.
   (recorded when the user toggles it in Settings). New `opted_in_sources` column
   (models.py + db.py column addition). `SettingsPage.jsx` shows a short LinkedIn
   terms/account-risk warning. `tests/test_linkedin_optin.py` (5 tests).
+- **T5 short acronyms in matching.** Added `SHORT_ACRONYMS` to `textutil.py`
+  (ai, ml, pm, ba, ux, qa, bi, hr, ui, po, sre, nlp). `matching.tokenize`,
+  `skill_forms`, `skill_parts` and `keywords._tokens` now keep these as
+  whole-word tokens/forms, so "AI" matches a posting that says "AI" but never
+  matches "maintain". `SCORE_VERSION` bumped 5 → 6 so cached scores are
+  recomputed. `tests/test_short_acronyms.py` (8 tests).
 
 ## Open findings (ranked)
 

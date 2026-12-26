@@ -1,6 +1,10 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **T5 short acronyms in matching.** AI, ML, PM, BA, UX, QA, BI, HR, UI, PO,
+  SRE and NLP now survive matching as whole words (matched only as standalone
+  tokens, so "ai" never matches inside "maintain"). Verified by 8 tests
+  (`tests/test_short_acronyms.py`), full suite 179, and `npm run build`.
 - **T4 LinkedIn off by default.** New installs and upgraded installs no longer
   scrape LinkedIn unless the user explicitly turns it on in Settings, where a
   short warning now says it risks the account and is against LinkedIn's terms.

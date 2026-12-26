@@ -32,13 +32,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models import Bullet, Education, Experience, Profile, SearchConfig, Skill
+from .textutil import SHORT_ACRONYMS
 from .title_expansions import expand_titles
 
 # Bump when the rubric changes; jobs carrying an older version get rescored on
 # the next app start. 4: arrangement and eligibility stopped being flat additive
 # points and instead lift a job in proportion to how well it already matches,
 # and role fit stopped awarding free points when there is no title to compare.
-SCORE_VERSION = 5  # 5: years-of-experience flag ignores company-age mentions
+# 5: years-of-experience flag ignores company-age mentions.
+# 6: 2-letter role acronyms (AI, ML, PM, BA, UX, QA, BI, HR, UI, PO) are kept as
+# whole-word tokens so they match as skills and title words instead of being
+# dropped by the length-3 floor.
+SCORE_VERSION = 6
 
 W_SKILLS = 35
 W_ROLE = 25
@@ -75,7 +80,7 @@ def tokenize(text: str) -> list[str]:
     return [
         w
         for w in _WORD.findall((text or "").lower())
-        if len(w) > 2 and w not in _STOP
+        if (len(w) > 2 or w in SHORT_ACRONYMS) and w not in _STOP
     ]
 
 
@@ -196,11 +201,12 @@ def skill_forms(skill: str) -> list[str]:
     # Build the initialism only for genuinely multi-word skills.
     if len(words) >= 2:
         initials = "".join(w[0] for w in words)
-        if len(initials) >= 3:
+        if len(initials) >= 3 or initials in SHORT_ACRONYMS:
             forms.add(initials)
 
-    # A one-word skill shorter than 3 characters is too noisy to match on.
-    return [f for f in forms if len(f) >= 3]
+    # A one-word skill shorter than 3 characters is too noisy to match on —
+    # except the short role acronyms, which match as whole words.
+    return [f for f in forms if len(f) >= 3 or f in SHORT_ACRONYMS]
 
 
 # Skill words too generic to carry a match on their own. A skill called
@@ -244,10 +250,11 @@ def skill_parts(skill: str) -> list[str]:
     kept: list[str] = []
     for part in parts:
         words = [w for w in re.split(r"[^a-z0-9+#]+", part.lower()) if w]
-        # A one-word piece has to carry real meaning by itself.
+        # A one-word piece has to carry real meaning by itself. Short role
+        # acronyms (AI, ML, PM, …) are the exception.
         if len(words) == 1:
             w = words[0]
-            if len(w) < 4 or w in _GENERIC_ALONE or w in _STOP:
+            if (len(w) < 4 and w not in SHORT_ACRONYMS) or w in _GENERIC_ALONE or w in _STOP:
                 continue
         kept.append(part)
     # If splitting left nothing usable, fall back to the original so a skill is
