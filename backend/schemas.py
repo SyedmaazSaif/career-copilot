@@ -151,6 +151,7 @@ class JobOut(ORMModel):
     tags: list[str]
     work_type: str
     employment_type: str
+    eligibility: str = "Unclear"
     category: str = "unclassified"
     score: int
     score_reason: dict

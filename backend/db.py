@@ -33,6 +33,7 @@ _COLUMN_ADDITIONS = {
     "job": {
         "work_type": "VARCHAR DEFAULT 'unknown'",
         "employment_type": "VARCHAR DEFAULT 'unknown'",
+        "eligibility": "VARCHAR DEFAULT 'Unclear'",
         "country": "VARCHAR DEFAULT ''",
         "salary_min": "INTEGER",
         "salary_max": "INTEGER",
@@ -190,6 +191,7 @@ def _backfill_matching() -> None:
             job.explanations = result["explanations"]
             job.work_type = result["work_type"]
             job.employment_type = result["employment_type"]
+            job.eligibility = result.get("eligibility", "Unclear")
             job.score_version = result["score_version"]
             if not job.category or job.category == "unclassified":
                 job.category = taxonomy.classify(job.title, job.description)

@@ -72,6 +72,15 @@ commit log is that record.
   fact). `derive_queries` now also searches "fractional <title>",
   "project-based <title>" and "contract <title>" derived from the user's own
   titles. `tests/test_work_type.py` (11 tests).
+- **T9 eligibility badge + filter.** New `backend/eligibility.py`
+  (`classify_eligibility`) classifies location eligibility for a Pakistan-based
+  user into Worldwide / Pakistan OK / Restricted / Unclear from the free text
+  (citizenship/clearance gates, non-Asian time-zone locks, "X only" /
+  "must be based in X", worldwide phrases, then Pakistan/South Asia/APAC/EMEA).
+  Stored as a new `Job.eligibility` column (models.py + db.py column addition),
+  computed in `score_job` and saved at ingest/backfill/rescore; exposed in
+  `JobOut`. JobsPage: eligibility badge (`.elig-pill` styles) + an
+  "Eligibility" filter. `tests/test_eligibility.py` (18 tests).
 
 ## Open findings (ranked)
 

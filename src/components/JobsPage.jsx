@@ -58,6 +58,11 @@ function fmt(n) {
   return num.toLocaleString("en-US");
 }
 
+// CSS class for the eligibility badge: "Pakistan OK" -> elig-pakistan-ok.
+function eligClass(e) {
+  return "elig-" + (e || "unclear").toLowerCase().replace(/[^a-z]+/g, "-");
+}
+
 const ATS_TITLES = {
   greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby",
   workable: "Workable", recruitee: "Recruitee", teamtailor: "Teamtailor",
@@ -129,6 +134,7 @@ export default function JobsPage({ onGoToProfile }) {
   const [country, setCountry] = useState(prefs.country || "");
   const [source, setSource] = useState("");
   const [empType, setEmpType] = useState("");
+  const [eligibility, setEligibility] = useState("");
   const [minSalary, setMinSalary] = useState(prefs.minSalary || 0);
   const [flagsOnly, setFlagsOnly] = useState(false);
   const [hideStale, setHideStale] = useState(prefs.hideStale ?? true);
@@ -461,6 +467,7 @@ export default function JobsPage({ onGoToProfile }) {
       countries: uniq(all.map(jobCountry)),
       sources: uniq(all.map((j) => j.source)),
       empTypes: uniq(all.map((j) => j.employment_type).filter((t) => t !== "unknown")),
+      eligibilities: uniq(all.map((j) => j.eligibility).filter(Boolean)),
     };
   }, [all]);
 
@@ -471,6 +478,7 @@ export default function JobsPage({ onGoToProfile }) {
     country && { label: country, clear: () => setCountry("") },
     source && { label: source, clear: () => setSource("") },
     empType && { label: empType, clear: () => setEmpType("") },
+    eligibility && { label: eligibility, clear: () => setEligibility("") },
     minSalary > 0 && { label: `$${minSalary}k+`, clear: () => setMinSalary(0) },
     flagsOnly && { label: "Red flags", clear: () => setFlagsOnly(false) },
   ].filter(Boolean);
@@ -482,6 +490,7 @@ export default function JobsPage({ onGoToProfile }) {
     setCountry("");
     setSource("");
     setEmpType("");
+    setEligibility("");
     setMinSalary(0);
     setFlagsOnly(false);
     setSearch("");
@@ -503,6 +512,7 @@ export default function JobsPage({ onGoToProfile }) {
       if (country && jobCountry(j) !== country) return false;
       if (source && j.source !== source) return false;
       if (empType && j.employment_type !== empType) return false;
+      if (eligibility && j.eligibility !== eligibility) return false;
       if (minSalary > 0 && (j.salary_max ?? j.salary_min ?? 0) < minSalary * 1000) return false;
       if (flagsOnly && !(j.red_flags || []).length) return false;
       return true;
@@ -512,7 +522,7 @@ export default function JobsPage({ onGoToProfile }) {
       return list.sort((a, b) => t(b) - t(a));
     }
     return list.sort((a, b) => b.score - a.score);
-  }, [tab, buckets, search, newOnly, hasSalary, topOnly, country, source, empType, minSalary, flagsOnly]);
+  }, [tab, buckets, search, newOnly, hasSalary, topOnly, country, source, empType, eligibility, minSalary, flagsOnly]);
 
   const grouped = tab === "remote" || tab === "jobs";
   const freshRows = grouped ? rows.filter((j) => j.is_new && !isStale(j)) : [];
@@ -647,6 +657,11 @@ export default function JobsPage({ onGoToProfile }) {
                 {job.employment_type && job.employment_type !== "unknown" && (
                   <span className="work-pill work-emp" title="Work type">
                     {job.employment_type}
+                  </span>
+                )}
+                {job.eligibility && job.eligibility !== "Unclear" && (
+                  <span className={`elig-pill ${eligClass(job.eligibility)}`} title="Location eligibility">
+                    {job.eligibility}
                   </span>
                 )}
                 {pay && (
@@ -1024,6 +1039,15 @@ export default function JobsPage({ onGoToProfile }) {
                   <option value="">Any type</option>
                   {options.empTypes.map((t) => (
                     <option key={t}>{t}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span className="field-label">Eligibility</span>
+                <select value={eligibility} onChange={(e) => setEligibility(e.target.value)}>
+                  <option value="">Any eligibility</option>
+                  {options.eligibilities.map((e) => (
+                    <option key={e}>{e}</option>
                   ))}
                 </select>
               </label>

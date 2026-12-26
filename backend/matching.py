@@ -32,6 +32,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models import Bullet, Education, Experience, Profile, SearchConfig, Skill
+from .eligibility import classify_eligibility
 from .textutil import SHORT_ACRONYMS
 from .title_expansions import expand_titles
 
@@ -902,6 +903,7 @@ def score_job(job: dict, profile: dict) -> dict:
 
     work_type = classify_work_type(title, description, location)
     employment_type = classify_employment_type(job_text)
+    eligibility = classify_eligibility(location, description)
 
     skills_s, matched, missing = _skills_component(
         job_text, profile["skills"], profile.get("skill_weights")
@@ -968,6 +970,7 @@ def score_job(job: dict, profile: dict) -> dict:
         "red_flags": red_flags,
         "work_type": work_type,
         "employment_type": employment_type,
+        "eligibility": eligibility,
         "explanations": _explain(
             matched, missing, role_detail, arrange_label, elig_label,
             work_type, profile["preferred_arrangements"], profile["has_resume"],

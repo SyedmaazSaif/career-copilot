@@ -1,6 +1,11 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **T9 eligibility badge + filter.** Each job is now labelled Worldwide /
+  Pakistan OK / Restricted / Unclear (from citizenship/clearance gates,
+  time-zone locks, "X only" / "must be based in X", and region mentions), shown
+  as a coloured badge and filterable on the Jobs page. Verified by 18 tests
+  (real-looking examples), full suite 208 and `npm run build`.
 - **T8 work-type badge + filter.** Work type now classifies freelance,
   fractional and project-based (not just contract), shows as a badge on each
   row (and in JobDetail's Type fact), and the scan queries add

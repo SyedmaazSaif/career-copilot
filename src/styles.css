@@ -1948,6 +1948,34 @@ body.dragging-cursor * {
   color: var(--slate-muted);
   text-transform: none;
 }
+
+/* Eligibility badges (Worldwide / Pakistan OK / Restricted / Unclear) */
+.elig-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 20px;
+  padding: 2px 9px;
+  border: 1px solid var(--line-strong);
+}
+.elig-worldwide {
+  color: #1d7a50;
+  background: #e3f5ec;
+  border-color: rgba(29, 122, 80, 0.3);
+}
+.elig-pakistan-ok {
+  color: var(--petrol);
+  background: var(--petrol-tint);
+  border-color: rgba(109, 79, 214, 0.3);
+}
+.elig-restricted {
+  color: var(--amber);
+  background: var(--amber-tint);
+  border-color: rgba(154, 98, 0, 0.3);
+}
+.elig-unclear {
+  color: var(--slate-muted);
+}
 .cell-emp {
   font-size: 10.5px;
   color: var(--slate-muted);

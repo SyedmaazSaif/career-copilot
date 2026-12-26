@@ -317,6 +317,7 @@ def ingest_jobs(db: Session, scraped: list[dict], profile: dict) -> tuple[int, i
             category=category,
             work_type=result["work_type"],
             employment_type=result["employment_type"],
+            eligibility=result.get("eligibility", "Unclear"),
             score=result["score"],
             score_reason=result["reason"],
             red_flags=result["red_flags"],

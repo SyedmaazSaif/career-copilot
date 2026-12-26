@@ -133,6 +133,7 @@ def _rescore_all(db: Session) -> None:
         job.explanations = result["explanations"]
         job.work_type = result["work_type"]
         job.employment_type = result["employment_type"]
+        job.eligibility = result.get("eligibility", "Unclear")
         job.score_version = result["score_version"]
     db.commit()
 

@@ -169,6 +169,9 @@ class Job(Base):
     # Classification
     work_type: Mapped[str] = mapped_column(String, default="unknown", index=True)  # remote|hybrid|onsite|unknown
     employment_type: Mapped[str] = mapped_column(String, default="unknown", index=True)  # full-time|part-time|contract|internship|unknown
+    # Location eligibility for the Pakistan-based user: Worldwide / Pakistan OK /
+    # Restricted / Unclear (see eligibility.py).
+    eligibility: Mapped[str] = mapped_column(String, default="Unclear", index=True)
 
     # Scoring
     score: Mapped[int] = mapped_column(Integer, default=0)  # 0-100 fit
