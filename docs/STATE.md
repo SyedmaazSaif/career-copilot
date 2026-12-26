@@ -16,6 +16,23 @@ commit log is that record.
   `X-Copilot-Token` on every request, falling back to `VITE_COPILOT_TOKEN` for a
   plain `npm run web` dev browser. New `tests/test_privacy.py` (9 tests) +
   `pytest.ini` (scopes pytest to `tests/`, away from `_archive-cli-v1/`).
+- **T2 auto-push stopped + safe push.** Root cause: the launchd agent
+  `~/Library/LaunchAgents/com.syedmaazsaif.career-copilot.autopush.plist` that
+  "Enable auto-push.command" installs is missing (only the unrelated
+  `com.careercopilot.research-reminder.plist` remains), and no git hooks are
+  installed — so nothing runs `scripts/auto-push.sh` every 30 min anymore.
+  `gh auth status` is still valid (SyedmaazSaif, scopes repo/workflow), so
+  credentials are fine. Last pushed commit is 9b5f4c1 on feature/autopilot
+  (Dec 10); main's last is 08b8f55 (Dec 9) because auto-push publishes whichever
+  branch is checked out. Fix: re-create + `launchctl load` the plist (applied at
+  the end of this job so it never auto-commits mid-work). Privacy audit of the
+  whole tracked tree + history before any push: nothing private is tracked —
+  `master_profile.yaml`, `.env`, DBs and CVs are gitignored and were never
+  committed; the only tracked PDF is the fake `samples/ats-sample-cv.pdf`; the
+  only emails in tracked files are a font-license address and a public Hacker
+  News posting inside a test fixture. `.gitignore` hardened: `*.db`/`*.sqlite*`,
+  `.env.*` (with `!.env.example`), `_to_delete/`, and CV pdf/docx/doc anywhere
+  (with `!samples/ats-sample-cv.pdf`).
 
 ## Open findings (ranked)
 

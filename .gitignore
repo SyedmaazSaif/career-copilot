@@ -1,5 +1,7 @@
 # secrets and local config
 .env
+.env.*
+!.env.example
 
 # PERSONAL DATA — never commit. Your real profile stays on your machine only.
 # The shipped template master_profile.example.yaml IS committed; your filled-in
@@ -17,6 +19,9 @@ __pycache__/
 
 # local data (SQLite db with your profile + scanned jobs, generated packs, transcripts)
 backend/data/
+*.db
+*.sqlite
+*.sqlite3
 
 # internal build log (not needed by users of the shared project)
 PROGRESS.md
@@ -41,10 +46,14 @@ _archive-cli-v1/
 .claude/
 career-copilot/
 
-# Generated CVs and any résumé dropped into the project root stay private.
+# Generated CVs and any résumé dropped anywhere in the repo stay private.
 # (Generated CVs normally live in backend/data/cv/, already ignored above.)
-/*.pdf
-/*.docx
+# The one exception is the fake ATS reference CV shipped under samples/.
+*.pdf
+*.docx
+*.doc
+!samples/ats-sample-cv.pdf
 
 # Local agent scratch (Forge / pi working notes)
 .forge/
+_to_delete/

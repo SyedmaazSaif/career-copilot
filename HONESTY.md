@@ -1,6 +1,18 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **T2 auto-push + public-repo privacy audit.** Why auto-push stopped: the
+  launchd agent `com.syedmaazsaif.career-copilot.autopush.plist` is missing from
+  `~/Library/LaunchAgents/` and no git hooks are installed, so
+  `scripts/auto-push.sh` no longer runs every 30 min; `gh auth status` is still
+  valid. Audited the whole tracked tree and history for private data before any
+  push: nothing private is tracked — `master_profile.yaml`, `.env`, DBs and CVs
+  are gitignored (and were never committed); the only tracked PDF is the fake
+  `samples/ats-sample-cv.pdf`; the only emails in tracked files are a
+  font-license address and a public Hacker News posting inside a test fixture.
+  `.gitignore` hardened (`*.db`, `*.sqlite*`, `.env.*`, `_to_delete/`, CV
+  pdf/docx/doc anywhere). The launchd agent is re-created and loaded at the end
+  of the job (see Partial until then).
 - **T1 privacy — local API locked down.** The backend no longer answers any
   website open in the user's browser: CORS is limited to the app's own origins
   (the Vite dev server and the packaged app's `file://` renderer, whose Origin
