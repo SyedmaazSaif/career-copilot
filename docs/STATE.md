@@ -81,6 +81,12 @@ commit log is that record.
   computed in `score_job` and saved at ingest/backfill/rescore; exposed in
   `JobOut`. JobsPage: eligibility badge (`.elig-pill` styles) + an
   "Eligibility" filter. `tests/test_eligibility.py` (18 tests).
+- **T10 filters really filter.** Extracted the Jobs-page filter into a pure,
+  Node-testable module `src/jobFilters.mjs` (`passesFilters` / `countMatches`)
+  with strict AND semantics; `JobsPage.jsx` now calls it and shows
+  "Showing X of Y jobs". The min-pay filter no longer silently hides jobs
+  without pay (it keeps them unless `hideNoPay` is set — wired up in T11).
+  New `scripts/test-job-filters.mjs` (9 checks, `node`, no new dependency).
 
 ## Open findings (ranked)
 

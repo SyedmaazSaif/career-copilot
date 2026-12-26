@@ -1,6 +1,12 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **T10 filters really filter.** The Jobs-page filter is now a pure module
+  (`src/jobFilters.mjs`) with strict AND semantics, verified by a plain-node
+  test (`scripts/test-job-filters.mjs`, 9 checks, no new dependency), the full
+  pytest suite (208) and `npm run build`. The list shows "Showing X of Y jobs",
+  and the min-pay filter keeps jobs without pay (the "hide without pay" toggle
+  lands in T11).
 - **T9 eligibility badge + filter.** Each job is now labelled Worldwide /
   Pakistan OK / Restricted / Unclear (from citizenship/clearance gates,
   time-zone locks, "X only" / "must be based in X", and region mentions), shown

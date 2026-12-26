@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
 import { countryOf } from "../countries.js";
+import { passesFilters } from "../jobFilters.mjs";
 import MatchMeter from "./MatchMeter.jsx";
 import JobDetail from "./JobDetail.jsx";
 import FeedsPanel from "./FeedsPanel.jsx";
@@ -498,25 +499,11 @@ export default function JobsPage({ onGoToProfile }) {
 
   const rows = useMemo(() => {
     if (tab === "removed") return [];
-    const tokens = search.toLowerCase().split(/\s+/).filter(Boolean);
-    const list = buckets[tab].filter((j) => {
-      if (tokens.length) {
-        const hay = [j.title, j.company, j.location, (j.tags || []).join(" "), j.description]
-          .join(" ")
-          .toLowerCase();
-        if (!tokens.every((t) => hay.includes(t))) return false;
-      }
-      if (newOnly && !j.is_new) return false;
-      if (hasSalary && !(j.salary_max || j.salary_min)) return false;
-      if (topOnly && j.score < 70) return false;
-      if (country && jobCountry(j) !== country) return false;
-      if (source && j.source !== source) return false;
-      if (empType && j.employment_type !== empType) return false;
-      if (eligibility && j.eligibility !== eligibility) return false;
-      if (minSalary > 0 && (j.salary_max ?? j.salary_min ?? 0) < minSalary * 1000) return false;
-      if (flagsOnly && !(j.red_flags || []).length) return false;
-      return true;
-    });
+    const filters = {
+      search, newOnly, hasSalary, topOnly, country, source, empType,
+      eligibility, minSalary, flagsOnly,
+    };
+    const list = buckets[tab].filter((j) => passesFilters(j, filters, jobCountry));
     if (tab === "applied") {
       const t = (j) => (j.applied_at ? new Date(j.applied_at).getTime() : 0);
       return list.sort((a, b) => t(b) - t(a));
@@ -1075,7 +1062,7 @@ export default function JobsPage({ onGoToProfile }) {
 
           <div className="jx-active">
             <span className="muted">
-              {rows.length} of {totalInTab} jobs
+              Showing {rows.length} of {totalInTab} jobs
               {activeFilters.length > 0 ? " — matching all of:" : ""}
             </span>
             {activeFilters.map((f) => (
