@@ -4,7 +4,7 @@ Worldwide / Pakistan OK / Restricted / Unclear, from real-looking free text.
 """
 import unittest
 
-from backend.eligibility import classify_eligibility
+from backend.eligibility import classify_eligibility, requires_us_hours
 
 
 class EligibilityTests(unittest.TestCase):
@@ -69,6 +69,24 @@ class EligibilityTests(unittest.TestCase):
 
     def test_empty_is_unclear(self):
         self.assertEqual(classify_eligibility("", ""), "Unclear")
+
+
+class UsHoursTests(unittest.TestCase):
+    def test_est_hours(self):
+        self.assertTrue(requires_us_hours("Must be available 9-5 EST"))
+
+    def test_pst_hours(self):
+        self.assertTrue(requires_us_hours("PST hours overlap required"))
+
+    def test_us_business_hours(self):
+        self.assertTrue(requires_us_hours("US business hours"))
+
+    def test_eastern_time(self):
+        self.assertTrue(requires_us_hours("work Eastern time"))
+
+    def test_not_us_hours(self):
+        self.assertFalse(requires_us_hours("Flexible hours, async-friendly"))
+        self.assertFalse(requires_us_hours("must overlap 2 hours with UTC"))
 
 
 if __name__ == "__main__":

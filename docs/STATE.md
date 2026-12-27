@@ -87,6 +87,14 @@ commit log is that record.
   "Showing X of Y jobs". The min-pay filter no longer silently hides jobs
   without pay (it keeps them unless `hideNoPay` is set — wired up in T11).
   New `scripts/test-job-filters.mjs` (9 checks, `node`, no new dependency).
+- **T11 min pay (USD) + US hours warning.** `eligibility.requires_us_hours`
+  detects US-hours/overlap signals (EST/PST/"US business hours"/"Eastern time")
+  and `score_job` adds a "Requires US working hours / time-zone overlap" red
+  flag (surfaces in the row flag badge + JobDetail "Watch out"). The min-pay
+  filter is annual USD (`salary.py`'s fixed FX + period normalisation, already
+  applied at ingest); jobs without pay are kept by default and a new
+  "Hide jobs without pay" checkbox (`hideNoPay`) hides them.
+  `tests/test_salary.py` (7 tests) + 5 new `requires_us_hours` tests.
 
 ## Open findings (ranked)
 

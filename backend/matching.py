@@ -32,7 +32,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models import Bullet, Education, Experience, Profile, SearchConfig, Skill
-from .eligibility import classify_eligibility
+from .eligibility import classify_eligibility, requires_us_hours
 from .textutil import SHORT_ACRONYMS
 from .title_expansions import expand_titles
 
@@ -944,6 +944,8 @@ def score_job(job: dict, profile: dict) -> dict:
     total = max(0, min(100, total))
 
     red_flags = list(elig_flags)
+    if requires_us_hours(job_text):
+        red_flags.append("Requires US working hours / time-zone overlap")
     if work_type == "onsite" and "onsite" not in profile["preferred_arrangements"]:
         red_flags.append("On-site role — not in your preferred arrangements")
     if profile.get("years_experience") is not None:

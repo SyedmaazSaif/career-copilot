@@ -137,6 +137,7 @@ export default function JobsPage({ onGoToProfile }) {
   const [empType, setEmpType] = useState("");
   const [eligibility, setEligibility] = useState("");
   const [minSalary, setMinSalary] = useState(prefs.minSalary || 0);
+  const [hideNoPay, setHideNoPay] = useState(false);
   const [flagsOnly, setFlagsOnly] = useState(false);
   const [hideStale, setHideStale] = useState(prefs.hideStale ?? true);
 
@@ -481,6 +482,7 @@ export default function JobsPage({ onGoToProfile }) {
     empType && { label: empType, clear: () => setEmpType("") },
     eligibility && { label: eligibility, clear: () => setEligibility("") },
     minSalary > 0 && { label: `$${minSalary}k+`, clear: () => setMinSalary(0) },
+    hideNoPay && { label: "Hide jobs without pay", clear: () => setHideNoPay(false) },
     flagsOnly && { label: "Red flags", clear: () => setFlagsOnly(false) },
   ].filter(Boolean);
 
@@ -493,6 +495,7 @@ export default function JobsPage({ onGoToProfile }) {
     setEmpType("");
     setEligibility("");
     setMinSalary(0);
+    setHideNoPay(false);
     setFlagsOnly(false);
     setSearch("");
   }
@@ -501,7 +504,7 @@ export default function JobsPage({ onGoToProfile }) {
     if (tab === "removed") return [];
     const filters = {
       search, newOnly, hasSalary, topOnly, country, source, empType,
-      eligibility, minSalary, flagsOnly,
+      eligibility, minSalary, hideNoPay, flagsOnly,
     };
     const list = buckets[tab].filter((j) => passesFilters(j, filters, jobCountry));
     if (tab === "applied") {
@@ -509,7 +512,7 @@ export default function JobsPage({ onGoToProfile }) {
       return list.sort((a, b) => t(b) - t(a));
     }
     return list.sort((a, b) => b.score - a.score);
-  }, [tab, buckets, search, newOnly, hasSalary, topOnly, country, source, empType, eligibility, minSalary, flagsOnly]);
+  }, [tab, buckets, search, newOnly, hasSalary, topOnly, country, source, empType, eligibility, minSalary, hideNoPay, flagsOnly]);
 
   const grouped = tab === "remote" || tab === "jobs";
   const freshRows = grouped ? rows.filter((j) => j.is_new && !isStale(j)) : [];
@@ -1048,6 +1051,10 @@ export default function JobsPage({ onGoToProfile }) {
                   value={minSalary || ""}
                   onChange={(e) => setMinSalary(Number(e.target.value) || 0)}
                 />
+              </label>
+              <label className="jx-check">
+                <input type="checkbox" checked={hideNoPay} onChange={(e) => setHideNoPay(e.target.checked)} />
+                Hide jobs without pay
               </label>
               <label className="jx-check">
                 <input type="checkbox" checked={hideStale} onChange={(e) => setHideStale(e.target.checked)} />

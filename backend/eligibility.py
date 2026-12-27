@@ -63,6 +63,21 @@ _WORLDWIDE_PHRASES = (
 )
 _WORLDWIDE_WORDS = ("worldwide", "anywhere", "global", "globally")
 
+# US working-hours / overlap signals ("must be available 9-5 EST", "PST hours",
+# "US business hours", "Eastern time").
+_US_HOURS = re.compile(
+    r"\b(?:est|edt|pst|pdt|cst|cdt|mst|mdt)\b|"
+    r"\bus\s+(?:business\s+)?hours?\b|"
+    r"\b(?:us|american)\s+(?:hours?|time\s*zones?)\b|"
+    r"\b(?:pacific|eastern|central|mountain)\s+time\b",
+    re.I,
+)
+
+
+def requires_us_hours(text: str | None = "") -> bool:
+    """True when the posting demands US working hours / overlap."""
+    return bool(_US_HOURS.search(text or ""))
+
 
 def _norm(raw: str | None) -> str:
     s = (raw or "").lower()

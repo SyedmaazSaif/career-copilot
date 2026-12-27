@@ -1,6 +1,13 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **T11 min pay + US hours warning.** Verified salary parsing converts GBP/PKR
+  to annual USD and normalises hourly/monthly (`tests/test_salary.py`, 7 tests);
+  a US-working-hours signal ("9-5 EST", "PST hours", "US business hours",
+  "Eastern time") now produces a red-flag warning (5 tests); the min-pay filter
+  keeps jobs without pay unless "Hide jobs without pay" is ticked. Full suite
+  220 and `npm run build` pass. The badge and toggle need a real launch to
+  click through.
 - **T10 filters really filter.** The Jobs-page filter is now a pure module
   (`src/jobFilters.mjs`) with strict AND semantics, verified by a plain-node
   test (`scripts/test-job-filters.mjs`, 9 checks, no new dependency), the full
