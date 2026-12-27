@@ -59,6 +59,11 @@ def _config_out(config: SearchConfig) -> SearchConfigOut:
         exclusion_keywords=config.exclusion_keywords or [],
         excluded_industries=config.excluded_industries or [],
         all_categories=taxonomy.category_list(),
+        notify_strong_matches=(
+            config.notify_strong_matches
+            if config.notify_strong_matches is not None
+            else True
+        ),
     )
 
 
@@ -101,6 +106,7 @@ def update_search_config(payload: SearchConfigIn, db: Session = Depends(get_db))
         {i.strip().lower() for i in payload.excluded_industries if i.strip()}
     )
     config.max_age_days = max(0, min(int(payload.max_age_days or 0), 365))
+    config.notify_strong_matches = bool(payload.notify_strong_matches)
     db.commit()
 
     # Scoring reads the arrangements, the locations and the search terms, so a

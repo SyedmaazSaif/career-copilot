@@ -32,4 +32,11 @@ contextBridge.exposeInMainWorld("copilot", {
     ipcRenderer.on("update-available", handler);
     return () => ipcRenderer.removeListener("update-available", handler);
   },
+  // Fires when a desktop notification is clicked and the app should switch to
+  // the Jobs view. Returns an unsubscribe function.
+  onOpenJobs: (cb) => {
+    const handler = () => cb();
+    ipcRenderer.on("open-jobs", handler);
+    return () => ipcRenderer.removeListener("open-jobs", handler);
+  },
 });

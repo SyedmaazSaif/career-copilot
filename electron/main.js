@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, dialog, ipcMain, shell, safeStorage, powerMonitor } = require("electron");
+const { app, BrowserWindow, WebContentsView, dialog, ipcMain, shell, safeStorage, powerMonitor, Notification } = require("electron");
 const { spawn, execFile } = require("child_process");
 const crypto = require("crypto");
 const fs = require("fs");
@@ -297,6 +297,74 @@ function waitForBackend(timeoutMs = 20000) {
     };
     tryOnce();
   });
+}
+
+// ---------------------------------------------------------------------------
+// Desktop alerts for new strong matches. After a scan the backend writes one
+// pending summary per scan (see backend/notifications.py). This polls for it,
+// shows a native notification, and marks the summary delivered. One poller, one
+// summary per scan, and the backend never re-alerts the same job.
+// ---------------------------------------------------------------------------
+
+// Minimal JSON fetch to the local backend, sharing the per-launch token.
+function backendJson(method, path) {
+  return new Promise((resolve) => {
+    const req = http.request(
+      `${BACKEND_URL}${path}`,
+      { method, headers: { "X-Copilot-Token": COPILOT_TOKEN } },
+      (res) => {
+        let body = "";
+        res.on("data", (c) => (body += c));
+        res.on("end", () => {
+          if (res.statusCode < 200 || res.statusCode >= 300) return resolve(null);
+          if (!body) return resolve({});
+          try {
+            resolve(JSON.parse(body));
+          } catch {
+            resolve(null);
+          }
+        });
+      }
+    );
+    req.on("error", () => resolve(null));
+    req.setTimeout(5000, () => req.destroy());
+    req.end();
+  });
+}
+
+// Bring the main window to the front and switch it to the Jobs view, so a
+// notification click lands the user on the jobs it was about.
+function openJobsView() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+    mainWindow.webContents.send("open-jobs");
+  }
+}
+
+async function checkNotifications() {
+  if (appQuitting) return;
+  const alert = await backendJson("GET", "/api/notifications/pending");
+  if (!alert || !alert.pending) return;
+  if (Notification.isSupported()) {
+    const count = alert.count || 0;
+    const titles = (alert.titles || []).slice(0, 3).join(", ");
+    const n = new Notification({
+      title: count === 1 ? "Strong match found" : `${count} strong matches found`,
+      body:
+        count === 1
+          ? titles || "A new job scored 70+"
+          : `Including ${titles || "your best new roles"}`,
+    });
+    n.on("click", openJobsView);
+    n.show();
+  }
+  // Mark delivered even if the OS could not display it (e.g. unsigned build),
+  // so a broken notification never re-alerts the same summary forever.
+  if (alert.id) {
+    await backendJson("POST", `/api/notifications/${alert.id}/delivered`);
+  }
 }
 
 // ===========================================================================
@@ -1178,6 +1246,11 @@ if (!gotTheLock) {
     // Cheap safety net for anything the events above miss. Only restarts a
     // backend that is gone, never one that is merely busy.
     setInterval(() => ensureBackend("periodic check"), 30000);
+
+    // Poll for new-strong-match alerts. The backend only writes one summary
+    // per scan, so this is cheap and idempotent.
+    checkNotifications();
+    setInterval(checkNotifications, 30000);
   });
 }
 

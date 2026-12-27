@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .db import DB_PATH, init_db, rescore_stale_jobs
-from .routers import ai, cover_letter, cv, experiences, importer, jobs, own_cv, portals, profile, settings
+from .routers import ai, cover_letter, cv, experiences, importer, jobs, notifications, own_cv, portals, profile, settings
 
 # Autopilot (opt-in). Imported here so its models register on Base before
 # create_all; the router and runner are wired below, each wrapped in try/except
@@ -141,6 +141,7 @@ app.include_router(cv.router)
 app.include_router(own_cv.router)
 app.include_router(cover_letter.router)
 app.include_router(portals.router)
+app.include_router(notifications.router)
 
 if _AUTOPILOT_OK:
     app.include_router(autopilot_router.router)

@@ -242,6 +242,8 @@ class SearchConfigIn(BaseModel):
     max_age_days: int = 30
     exclusion_keywords: list[str] = []
     excluded_industries: list[str] = []
+    # Desktop alerts for new strong matches (score >= 70). On by default.
+    notify_strong_matches: bool = True
 
 
 class SearchConfigOut(BaseModel):
@@ -259,6 +261,7 @@ class SearchConfigOut(BaseModel):
     # Every category with a display name, so the settings screen does not have
     # to keep its own copy of the taxonomy.
     all_categories: list[dict] = []
+    notify_strong_matches: bool = True
 
 
 # ---- Custom sources ----

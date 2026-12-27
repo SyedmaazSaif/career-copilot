@@ -28,6 +28,7 @@ from .matching import build_profile, derive_queries
 from .models import CustomSource, Job, ScrapeRun, SearchConfig
 from .resolver import DEFAULT_SCAN_RESOLVE_LIMIT, resolve_due_jobs
 from .scrapers import ALL_SOURCES, run_scan
+from .notifications import record_alert
 
 _lock = threading.Lock()
 _thread: threading.Thread | None = None
@@ -305,6 +306,18 @@ def _run(run_id: int) -> None:
             closed = sweep_stale(db, healthy, started_at, productive)
             added_companies = auto_add_from_jobs(db, jobs)
             dropped_companies = drop_after_failures(db)
+
+            # Desktop alert: one summary per scan for jobs that are new this
+            # scan AND strong matches. Off by default via Settings; a missing
+            # config means on (the shipped default).
+            config = db.get(SearchConfig, 1)
+            record_alert(
+                db,
+                run_id,
+                started_at,
+                bool(config.notify_strong_matches if config else True),
+            )
+
             if added_companies:
                 print(f"[registry] auto-added {added_companies} company board(s)")
             if dropped_companies:

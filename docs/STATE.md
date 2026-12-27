@@ -95,6 +95,20 @@ commit log is that record.
   applied at ingest); jobs without pay are kept by default and a new
   "Hide jobs without pay" checkbox (`hideNoPay`) hides them.
   `tests/test_salary.py` (7 tests) + 5 new `requires_us_hours` tests.
+- **T12 desktop alert for new strong matches.** New `backend/notifications.py`:
+  `STRONG_MATCH_THRESHOLD = 70`, a pure `select_new_strong_matches` (new this
+  scan AND score ≥ 70 AND never `notified`) and `record_alert` which marks those
+  jobs `notified` and writes one `ScanAlert` row per scan. New `Job.notified`
+  and `SearchConfig.notify_strong_matches` columns + `ScanAlert` table
+  (models.py + db.py column additions; `create_all` makes the table).
+  `scan_manager._run` calls `record_alert` after ingest. New
+  `routers/notifications.py` (`GET /api/notifications/pending`,
+  `POST /api/notifications/{id}/delivered`) registered in `main.py`.
+  `electron/main.js` polls pending alerts every 30 s, shows a native
+  `Notification` (one summary per scan; click restores the window and switches
+  to Jobs via `open-jobs`), then marks it delivered. `preload.js` exposes
+  `onOpenJobs`; `App.jsx` subscribes. `SettingsPage.jsx` gained a "Desktop
+  alerts" toggle. `tests/test_notifications.py` (10 tests).
 
 ## Open findings (ranked)
 

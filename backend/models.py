@@ -225,6 +225,10 @@ class Job(Base):
     applied_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     first_reply_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
+    # Desktop-alert bookkeeping: True once this job has been surfaced in a
+    # "new strong match" notification, so it is never re-alerted.
+    notified: Mapped[bool] = mapped_column(default=False)
+
 
 class DismissedJob(Base):
     """A job the user removed as "not qualified / not interested".
@@ -290,6 +294,10 @@ class SearchConfig(Base):
     # 30 days is the point where a posting is more likely to be a ghost than
     # an active search -- see docs/MATCHING.md.
     max_age_days: Mapped[int] = mapped_column(Integer, default=30)
+
+    # Desktop alerts for new strong matches (score >= 70). On by default; the
+    # Settings screen turns it off for people who find notifications noisy.
+    notify_strong_matches: Mapped[bool] = mapped_column(default=True)
 
 
 class CustomSource(Base):
@@ -376,3 +384,19 @@ class ScrapeRun(Base):
     # UI can group/sort the breakdown and show total sources even after reload.
     source_list: Mapped[list] = mapped_column(JSON, default=list)
     error: Mapped[str] = mapped_column(Text, default="")
+
+
+class ScanAlert(Base):
+    """One pending desktop-alert summary from a scan, waiting for Electron to
+    show it. `delivered` flips once the main process has shown the
+    notification, so the same summary is never shown twice."""
+
+    __tablename__ = "scan_alert"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    delivered: Mapped[bool] = mapped_column(default=False)
+    count: Mapped[int] = mapped_column(Integer, default=0)
+    job_ids: Mapped[list] = mapped_column(JSON, default=list)
+    titles: Mapped[list] = mapped_column(JSON, default=list)

@@ -157,6 +157,12 @@ export default function App() {
     };
   }, []);
 
+  // A desktop-notification click asks the app to switch to the Jobs view.
+  useEffect(() => {
+    if (!window.copilot?.onOpenJobs) return;
+    return window.copilot.onOpenJobs(() => setView("jobs"));
+  }, []);
+
   async function applyUpdate() {
     if (!window.copilot?.updateApp) return;
     setUpdating(true);

@@ -1,6 +1,12 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **T12 desktop alert for new strong matches.** The "which jobs" decision is
+  a pure function (`backend/notifications.select_new_strong_matches`) locked by
+  10 unit tests (threshold boundary, new-vs-old, weak-vs-strong, never
+  re-alert an already-notified job). Full suite 230 and `npm run build` pass.
+  The native notification itself, the click-to-open-Jobs behaviour, and the
+  Settings toggle all need a real Electron launch to verify (see below).
 - **T11 min pay + US hours warning.** Verified salary parsing converts GBP/PKR
   to annual USD and normalises hourly/monthly (`tests/test_salary.py`, 7 tests);
   a US-working-hours signal ("9-5 EST", "PST hours", "US business hours",
@@ -286,6 +292,13 @@
   weighting, dedup and the auto-growing registry are unit-tested.
 
 ## Partial / unproven
+- **T12 desktop alert (native notification + click-to-open + Settings toggle)**
+  — the selection logic is unit-tested, and the backend endpoints/Electron
+  polling/syntax all pass checks, but no GUI launch was done here. The native
+  `Notification` on macOS may not appear from an unsigned/dev build (Apple
+  shows notifications under the app's identity only when properly signed); this
+  needs Maaz to run a scan with a strong match present and confirm the
+  notification, the click-to-Jobs behaviour, and the Settings off-toggle.
 - **Autopilot (Beta) GUI + real AI** — the whole tab needs Maaz to click
   through: toggle ON in Settings, the Autopilot tab appearing, Run now
   producing a funnel + Today list from real scanned jobs, Prepare generating a

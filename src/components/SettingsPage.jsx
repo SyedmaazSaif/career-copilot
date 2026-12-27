@@ -197,6 +197,7 @@ export default function SettingsPage() {
         exclusion_keywords: config.exclusion_keywords || [],
         excluded_industries: config.excluded_industries || [],
         max_age_days: config.max_age_days ?? 30,
+        notify_strong_matches: config.notify_strong_matches ?? true,
       });
       setConfig(saved);
       setStatus("saved");
@@ -233,6 +234,27 @@ export default function SettingsPage() {
       <AiProvider />
 
       <AutopilotToggle />
+
+      <div className="panel" style={{ marginTop: 18 }}>
+        <div className="panel-head">
+          <h2>Desktop alerts</h2>
+        </div>
+        <p className="empty-hint" style={{ marginTop: 0 }}>
+          When a scan finds new jobs that are strong matches (score 70+), show a
+          desktop notification so you can jump straight to them.
+        </p>
+        <label className={`board-toggle ${config.notify_strong_matches ? "on" : ""}`}>
+          <input
+            type="checkbox"
+            checked={!!config.notify_strong_matches}
+            onChange={() => {
+              setConfig((c) => ({ ...c, notify_strong_matches: !c.notify_strong_matches }));
+              dirty();
+            }}
+          />
+          <span>Notify me about new strong matches</span>
+        </label>
+      </div>
 
       <div className="panel">
         <div className="panel-head">

@@ -50,6 +50,7 @@ _COLUMN_ADDITIONS = {
         "posted_at": "DATETIME",
         "missed_scans": "INTEGER DEFAULT 0",
         "sightings": "INTEGER DEFAULT 1",
+        "notified": "BOOLEAN DEFAULT 0",
         "closed_at": "DATETIME",
         "closed_reason": "VARCHAR DEFAULT ''",
     },
@@ -69,6 +70,7 @@ _COLUMN_ADDITIONS = {
         "max_age_days": "INTEGER DEFAULT 30",
         "exclusion_keywords": "JSON",
         "excluded_industries": "JSON",
+        "notify_strong_matches": "BOOLEAN DEFAULT 1",
     },
     "profile": {
         "cv_folder": "VARCHAR DEFAULT ''",
