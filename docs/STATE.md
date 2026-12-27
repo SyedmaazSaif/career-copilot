@@ -24,8 +24,17 @@ commit log is that record.
   `gh auth status` is still valid (SyedmaazSaif, scopes repo/workflow), so
   credentials are fine. Last pushed commit is 9b5f4c1 on feature/autopilot
   (Dec 10); main's last is 08b8f55 (Dec 9) because auto-push publishes whichever
-  branch is checked out. Fix: re-create + `launchctl load` the plist (applied at
-  the end of this job so it never auto-commits mid-work). Privacy audit of the
+  branch is checked out. Fix: the plist was re-created and `launchctl load`ed at
+  the end of this job — but the launchd-spawned run then fails with
+  `Operation not permitted` reading `scripts/auto-push.sh`, because macOS
+  privacy (TCC) blocks launchd agents from reading anything under `~/Desktop`
+  (the repo lives at `~/Desktop/My Computer/Projects/job-hunter`). The script
+  itself is fine: `bash scripts/auto-push.sh` runs and reports "nothing to
+  commit / nothing to push" after the push. So auto-push is restored to its
+  on-paper setup but will NOT actually fire until Maaz moves the project out of
+  `~/Desktop` (e.g. to `~/Projects/career-copilot`) and re-runs
+  `Enable auto-push.command`, or grants the launchd agent Full Disk Access. This
+  is the exact step left for Maaz. Privacy audit of the
   whole tracked tree + history before any push: nothing private is tracked —
   `master_profile.yaml`, `.env`, DBs and CVs are gitignored and were never
   committed; the only tracked PDF is the fake `samples/ats-sample-cv.pdf`; the
