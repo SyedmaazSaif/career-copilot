@@ -1,5 +1,7 @@
 # STATE
 
+- **29 Dec 2026 — project moved** from `~/Desktop/My Computer/Projects/job-hunter` to `~/Projects/career-copilot` (plain `mv`) so launchd can read it (macOS TCC blocks ~/Desktop). Auto-push plist re-pointed via `Enable auto-push.command`; old plist backed up as `.plist.bak`.
+
 Living state for the next run. Overwrite, never append. No run history — the
 commit log is that record.
 
@@ -28,7 +30,7 @@ commit log is that record.
   the end of this job — but the launchd-spawned run then fails with
   `Operation not permitted` reading `scripts/auto-push.sh`, because macOS
   privacy (TCC) blocks launchd agents from reading anything under `~/Desktop`
-  (the repo lives at `~/Desktop/My Computer/Projects/job-hunter`). The script
+  (the repo then lived at `~/Desktop/My Computer/Projects/job-hunter`; moved to `~/Projects/career-copilot` on 29 Dec 2026). The script
   itself is fine: `bash scripts/auto-push.sh` runs and reports "nothing to
   commit / nothing to push" after the push. So auto-push is restored to its
   on-paper setup but will NOT actually fire until Maaz moves the project out of
