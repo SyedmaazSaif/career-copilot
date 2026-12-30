@@ -136,6 +136,8 @@ export default function JobsPage({ onGoToProfile }) {
   const [source, setSource] = useState("");
   const [empType, setEmpType] = useState("");
   const [eligibility, setEligibility] = useState("");
+  const [visaSponsorship, setVisaSponsorship] = useState(false);
+  const [relocation, setRelocation] = useState(false);
   const [minSalary, setMinSalary] = useState(prefs.minSalary || 0);
   const [hideNoPay, setHideNoPay] = useState(false);
   const [flagsOnly, setFlagsOnly] = useState(false);
@@ -481,6 +483,8 @@ export default function JobsPage({ onGoToProfile }) {
     source && { label: source, clear: () => setSource("") },
     empType && { label: empType, clear: () => setEmpType("") },
     eligibility && { label: eligibility, clear: () => setEligibility("") },
+    visaSponsorship && { label: "Visa sponsorship mentioned", clear: () => setVisaSponsorship(false) },
+    relocation && { label: "Relocation mentioned", clear: () => setRelocation(false) },
     minSalary > 0 && { label: `$${minSalary}k+`, clear: () => setMinSalary(0) },
     hideNoPay && { label: "Hide jobs without pay", clear: () => setHideNoPay(false) },
     flagsOnly && { label: "Red flags", clear: () => setFlagsOnly(false) },
@@ -494,6 +498,8 @@ export default function JobsPage({ onGoToProfile }) {
     setSource("");
     setEmpType("");
     setEligibility("");
+    setVisaSponsorship(false);
+    setRelocation(false);
     setMinSalary(0);
     setHideNoPay(false);
     setFlagsOnly(false);
@@ -504,7 +510,7 @@ export default function JobsPage({ onGoToProfile }) {
     if (tab === "removed") return [];
     const filters = {
       search, newOnly, hasSalary, topOnly, country, source, empType,
-      eligibility, minSalary, hideNoPay, flagsOnly,
+      eligibility, visaSponsorship, relocation, minSalary, hideNoPay, flagsOnly,
     };
     const list = buckets[tab].filter((j) => passesFilters(j, filters, jobCountry));
     if (tab === "applied") {
@@ -512,7 +518,7 @@ export default function JobsPage({ onGoToProfile }) {
       return list.sort((a, b) => t(b) - t(a));
     }
     return list.sort((a, b) => b.score - a.score);
-  }, [tab, buckets, search, newOnly, hasSalary, topOnly, country, source, empType, eligibility, minSalary, hideNoPay, flagsOnly]);
+  }, [tab, buckets, search, newOnly, hasSalary, topOnly, country, source, empType, eligibility, visaSponsorship, relocation, minSalary, hideNoPay, flagsOnly]);
 
   const grouped = tab === "remote" || tab === "jobs";
   const freshRows = grouped ? rows.filter((j) => j.is_new && !isStale(j)) : [];
@@ -652,6 +658,16 @@ export default function JobsPage({ onGoToProfile }) {
                 {job.eligibility && job.eligibility !== "Unclear" && (
                   <span className={`elig-pill ${eligClass(job.eligibility)}`} title="Location eligibility">
                     {job.eligibility}
+                  </span>
+                )}
+                {job.visa_sponsorship && (
+                  <span className="badge-visa" title="The posting mentions visa sponsorship — not a guarantee">
+                    Visa
+                  </span>
+                )}
+                {job.relocation && (
+                  <span className="badge-relo" title="The posting mentions a relocation package — not a guarantee">
+                    Relocation
                   </span>
                 )}
                 {pay && (
@@ -1040,6 +1056,22 @@ export default function JobsPage({ onGoToProfile }) {
                     <option key={e}>{e}</option>
                   ))}
                 </select>
+              </label>
+              <label className="jx-check">
+                <input
+                  type="checkbox"
+                  checked={visaSponsorship}
+                  onChange={(e) => setVisaSponsorship(e.target.checked)}
+                />
+                Visa sponsorship mentioned
+              </label>
+              <label className="jx-check">
+                <input
+                  type="checkbox"
+                  checked={relocation}
+                  onChange={(e) => setRelocation(e.target.checked)}
+                />
+                Relocation mentioned
               </label>
               <label className="field">
                 <span className="field-label">Min salary ($k / year)</span>

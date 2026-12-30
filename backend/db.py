@@ -31,6 +31,9 @@ class Base(DeclarativeBase):
 # no migration framework. Each entry: table -> {column: "SQL type [DEFAULT ...]"}.
 _COLUMN_ADDITIONS = {
     "job": {
+        "city": "VARCHAR DEFAULT ''",
+        "visa_sponsorship": "BOOLEAN DEFAULT 0",
+        "relocation": "BOOLEAN DEFAULT 0",
         "work_type": "VARCHAR DEFAULT 'unknown'",
         "employment_type": "VARCHAR DEFAULT 'unknown'",
         "eligibility": "VARCHAR DEFAULT 'Unclear'",

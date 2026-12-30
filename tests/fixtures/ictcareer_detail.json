@@ -1,0 +1,130 @@
+{
+ "jobId": 14868331,
+ "jcJobId": "8821bcd2-dfb5-44a6-8b93-6fa13e9bdfdf",
+ "datePosted": "2026-12-30T04:02:56+00:00",
+ "title": "Ingénieur/e système sénior (80-100 %) Serveur / virtualisation / infrastructure",
+ "summary": null,
+ "description": "<div class=\"h1-heading\">Ingénieur/e système sénior (80–100 %)<br>Serveur / virtualisation / infrastructure</div><div class=\"h2-heading\">Techniques de l'information et de la communication | à compter de ce jour ou à convenir</div><p>METAS – ou Institut fédéral de métrologie – est l’institut de référence en Suisse pour les mesures et les instruments de mesure. Pour qu’un litre fasse toujours un litre (par exemple lorsque vous faites le plein), METAS effectue des étalonnages, des évaluations de la conformité et prodigue des conseils à l’intention de l’économie, de la recherche et de l’administration. Source de confiance, notamment sur le plan social et politique, l’exactitude métrologique est indispensable dans de très nombreux domaines : circulation routière, facturation de l’électricité, dissémination du temps, mesures pour l’environnement et la santé, etc. Autant dire qu’à METAS, les disciplines se côtoient et dialoguent depuis 1862. </p><div class=\"h3-heading\">Vos tâches</div><ul><li>Exploiter et développer notre infrastructure serveurs et système virtuelle, en particulier Windows Server, Linux et VMware, et en assurer la sécurité et la disponibilité</li><li>Gérer et développer des aspects centraux de l’infrastructure tels que le stockage, les sauvegardes, Active Directory et la surveillance</li><li>Planifier et réaliser de manière autonome les modernisations techniques, les migrations du système et les mesures relatives aux cycles de vie, et développer ainsi l’architecture de notre infrastructure et les normes techniques</li><li>Mettre vos compétences d’analyse et de résolution des problèmes à profit lors de dysfonctionnements techniques complexes, optimiser les systèmes existants et automatiser les tâches récurrentes</li><li>Assumer des responsabilités sur le plan technique, documenter clairement les solutions et collaborer étroitement avec vos collègues et les partenaires externes</li></ul><div class=\"h3-heading\">Votre profil</div><ul><li>Formation en informatique et plusieurs années d’expérience professionnelle avérée en ingénierie et dans l’exploitation d’infrastructures informatiques complexes</li><li>Très bonne connaissance de Windows Server, Active Directory et VMware vSphere, et expérience dans l’exploitation de systèmes Linux</li><li>Aisance avec les technologies de stockage, de sauvegarde et de réseaux ainsi qu’expérience dans la surveillance, la migration de systèmes et la gestion des cycles de vie</li><li>Autonomie dans la résolution systématique des défis techniques complexes et expérience avec PowerShell ou d’autres technologies d’automatisation</li><li>Méthode de travail structurée, sens des responsabilités, goût pour les échanges professionnels avec votre équipe et disposition à assurer la permanence avec vos collègues les week-ends</li></ul><div class=\"h3-heading\">Nous vous offrons</div><ul><li>Une activité variée, à l’intersection de l’industrie et de la recherche, et des conditions de travail attrayantes</li><li>Un environnement informatique aux multiples facettes, la liberté d’apporter vos propres idées et la possibilité de participer activement à l’évolution de notre infrastructure</li><li>Une ambiance collégiale et une équipe qui promeut le soutien mutuel, la collaboration et les échanges professionnels</li></ul><div class=\"h3-heading\">Votre candidature</div><p>Pour toute question technique, n'hésitez pas à contacter :<br>Monsieur Oliver Stähli <br>Chef d'équipe<br>Techniques de l'information et de la communication<br>+41 58 387 04 49<br><br>Nous nous réjouissons de recevoir votre dossier de candidature complet.<br><br>Veuillez postuler en ligne en cliquant sur « Candidature en ligne ».<br><br>Pour ce poste, nous ne prenons pas en considération les agences de placement.<br><br>METAS tient compte des divers besoins et des différents parcours de vie de ses collaboratrices et collaborateurs. Il encourage la diversité et accorde une priorité absolue à l’égalité de traitement.</p>",
+ "pdfUrl": null,
+ "workload": "80 - 100%",
+ "tags": [
+  {
+   "attributeId": 18,
+   "entries": [
+    {
+     "entryId": 25,
+     "value": "Festanstellung"
+    }
+   ]
+  },
+  {
+   "attributeId": 19,
+   "entries": [
+    {
+     "entryId": 33,
+     "value": "Mitarbeiter"
+    }
+   ]
+  },
+  {
+   "attributeId": 31,
+   "entries": [
+    {
+     "entryId": 105,
+     "value": "Deutschschweiz"
+    },
+    {
+     "entryId": 109,
+     "value": "Region Bern"
+    }
+   ]
+  }
+ ],
+ "chips": [
+  "30.12.2026",
+  "80 - 100%",
+  "Mitarbeiter",
+  "Festanstellung"
+ ],
+ "tealiumData": {
+  "jobApplicationMethod": "external",
+  "jobEmploymentGrade": "80% - 100%",
+  "jobIndustry": "Public administration/Associations",
+  "jobRegion": "Region of Bern",
+  "jobEmploymentType": "Unlimited employment",
+  "jobPosition": "Employee",
+  "jobCategory": null,
+  "jobCategoryIdLvl1": null,
+  "jobCategoryIdLvl2": null,
+  "jobRegionIdLvl1": "109",
+  "jobRegionIdLvl2": "105",
+  "jobRegionIdLvl3": "0",
+  "companyId": "3c8a2dc4-e26e-4a64-92a8-5f19787455b1",
+  "companyName": "Eidgenössisches Institut für Metrologie",
+  "companyIndustry": "Public administration/Associations",
+  "companyLocation": "Bern-Wabern"
+ },
+ "companyName": "Eidgenössisches Institut für Metrologie",
+ "companyDescription": "",
+ "companyHomepageUrl": null,
+ "location": "Wabern",
+ "regionIds": null,
+ "companyLogo": "https://media.jobs.ch/images/ec8402c9-4d7d-401f-9c95-936dc4fab93e/320x320.png?dimensions=140x0",
+ "contact": null,
+ "applyUrl": "https://www2.solique.ch/cgi-bin/WebObjects/UNUserInterface.woa/wa/getSinglePublicationData?publicationId=4119446",
+ "jobGoogleMetaData": {
+  "@context": "http://schema.org/",
+  "@type": "JobPosting",
+  "datePosted": "2026-12-30T04:02",
+  "description": "<div class=\"h1-heading\">Ingénieur/e système sénior (80–100 %)<br>Serveur / virtualisation / infrastructure</div><div class=\"h2-heading\">Techniques de l'information et de la communication | à compter de ce jour ou à convenir</div><p>METAS – ou Institut fédéral de métrologie – est l’institut de référence en Suisse pour les mesures et les instruments de mesure. Pour qu’un litre fasse toujours un litre (par exemple lorsque vous faites le plein), METAS effectue des étalonnages, des évaluations de la conformité et prodigue des conseils à l’intention de l’économie, de la recherche et de l’administration. Source de confiance, notamment sur le plan social et politique, l’exactitude métrologique est indispensable dans de très nombreux domaines : circulation routière, facturation de l’électricité, dissémination du temps, mesures pour l’environnement et la santé, etc. Autant dire qu’à METAS, les disciplines se côtoient et dialoguent depuis 1862. </p><div class=\"h3-heading\">Vos tâches</div><ul><li>Exploiter et développer notre infrastructure serveurs et système virtuelle, en particulier Windows Server, Linux et VMware, et en assurer la sécurité et la disponibilité</li><li>Gérer et développer des aspects centraux de l’infrastructure tels que le stockage, les sauvegardes, Active Directory et la surveillance</li><li>Planifier et réaliser de manière autonome les modernisations techniques, les migrations du système et les mesures relatives aux cycles de vie, et développer ainsi l’architecture de notre infrastructure et les normes techniques</li><li>Mettre vos compétences d’analyse et de résolution des problèmes à profit lors de dysfonctionnements techniques complexes, optimiser les systèmes existants et automatiser les tâches récurrentes</li><li>Assumer des responsabilités sur le plan technique, documenter clairement les solutions et collaborer étroitement avec vos collègues et les partenaires externes</li></ul><div class=\"h3-heading\">Votre profil</div><ul><li>Formation en informatique et plusieurs années d’expérience professionnelle avérée en ingénierie et dans l’exploitation d’infrastructures informatiques complexes</li><li>Très bonne connaissance de Windows Server, Active Directory et VMware vSphere, et expérience dans l’exploitation de systèmes Linux</li><li>Aisance avec les technologies de stockage, de sauvegarde et de réseaux ainsi qu’expérience dans la surveillance, la migration de systèmes et la gestion des cycles de vie</li><li>Autonomie dans la résolution systématique des défis techniques complexes et expérience avec PowerShell ou d’autres technologies d’automatisation</li><li>Méthode de travail structurée, sens des responsabilités, goût pour les échanges professionnels avec votre équipe et disposition à assurer la permanence avec vos collègues les week-ends</li></ul><div class=\"h3-heading\">Nous vous offrons</div><ul><li>Une activité variée, à l’intersection de l’industrie et de la recherche, et des conditions de travail attrayantes</li><li>Un environnement informatique aux multiples facettes, la liberté d’apporter vos propres idées et la possibilité de participer activement à l’évolution de notre infrastructure</li><li>Une ambiance collégiale et une équipe qui promeut le soutien mutuel, la collaboration et les échanges professionnels</li></ul><div class=\"h3-heading\">Votre candidature</div><p>Pour toute question technique, n'hésitez pas à contacter :<br>Monsieur Oliver Stähli <br>Chef d'équipe<br>Techniques de l'information et de la communication<br>+41 58 387 04 49<br><br>Nous nous réjouissons de recevoir votre dossier de candidature complet.<br><br>Veuillez postuler en ligne en cliquant sur « Candidature en ligne ».<br><br>Pour ce poste, nous ne prenons pas en considération les agences de placement.<br><br>METAS tient compte des divers besoins et des différents parcours de vie de ses collaboratrices et collaborateurs. Il encourage la diversité et accorde une priorité absolue à l’égalité de traitement.</p>",
+  "employmentType": [
+   "FULL_TIME",
+   "PART_TIME"
+  ],
+  "hiringOrganization": {
+   "@type": "Organization",
+   "name": "Eidgenössisches Institut für Metrologie",
+   "sameAs": "",
+   "logo": "https://media.jobs.ch/images/ec8402c9-4d7d-401f-9c95-936dc4fab93e/320x320.png?dimensions=140x0"
+  },
+  "jobLocation": {
+   "@type": "Place",
+   "address": {
+    "@type": "PostalAddress",
+    "streetAddress": null,
+    "addressLocality": "Wabern",
+    "addressRegion": null,
+    "postalCode": "3084",
+    "addressCountry": "CH"
+   },
+   "geo": {
+    "@type": "GeoCoordinates",
+    "longitude": 7.45397513403,
+    "latitude": 46.9242937211
+   }
+  },
+  "title": "Ingénieur/e système sénior (80-100 %) Serveur / virtualisation / infrastructure",
+  "validThrough": "2027-02-13T22:59"
+ },
+ "pixels": {
+  "pageview": [
+   "https://api.ictcareer.ch/Stats/timage?platform=ICTCAREER&jid=8821bcd2-dfb5-44a6-8b93-6fa13e9bdfdf&evt=job_hit"
+  ],
+  "applicationStart": [
+   "https://api.ictcareer.ch/Stats/timage?platform=ICTCAREER&jid=8821bcd2-dfb5-44a6-8b93-6fa13e9bdfdf&evt=app_start"
+  ]
+ },
+ "video": {
+  "sourceType": "VIMEO",
+  "videoId": "257951534",
+  "url": "https://vimeo.com/257951534",
+  "thumbnailUrl": "https://i.vimeocdn.com/video/686000399-02260dbae9997faefded62486295adaeea12c16bdfff1fd01bf1a6533b919be1-d_295x166?r=pad",
+  "description": "Messen schafft Wissen"
+ },
+ "backgroundImage": null,
+ "logoImage": {
+  "description": null,
+  "url": "https://media.jobs.ch/images/ec8402c9-4d7d-401f-9c95-936dc4fab93e/320x320.png?dimensions=140x0"
+ },
+ "contactPerson": null
+}

@@ -49,6 +49,8 @@ BOARD_NAMES = {
     "wellfound": "Wellfound",
     "linkedin": "LinkedIn",
     "mustakbil": "Mustakbil",
+    "landingjobs": "Landing.jobs",
+    "ictcareer": "ICTCareer",
 }
 
 

@@ -31,6 +31,8 @@ export function passesFilters(job, f, countryOfJob) {
     if (c !== f.country) return false;
   }
   if (f.source && job.source !== f.source) return false;
+  if (f.visaSponsorship && !job.visa_sponsorship) return false;
+  if (f.relocation && !job.relocation) return false;
   if (f.empType && job.employment_type !== f.empType) return false;
   if (f.eligibility && job.eligibility !== f.eligibility) return false;
   if (f.flagsOnly && !(job.red_flags || []).length) return false;

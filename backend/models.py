@@ -147,7 +147,14 @@ class Job(Base):
     title: Mapped[str] = mapped_column(String, default="")
     company: Mapped[str] = mapped_column(String, default="")
     location: Mapped[str] = mapped_column(String, default="")
+    # City and country, split out from location for the Jobs-page filter. City
+    # is the first non-country comma-part of the location; empty when unknown.
+    city: Mapped[str] = mapped_column(String, default="")
     country: Mapped[str] = mapped_column(String, default="")
+    # Visa sponsorship / relocation, as MENTIONED by the posting (never a
+    # guarantee). Filled only by sources that can detect it (EU portals).
+    visa_sponsorship: Mapped[bool] = mapped_column(default=False)
+    relocation: Mapped[bool] = mapped_column(default=False)
     url: Mapped[str] = mapped_column(String, default="", index=True)
     # The company's own careers page, when known. Job boards often paywall or
     # gate the listing, so this is the link the user actually applies through.

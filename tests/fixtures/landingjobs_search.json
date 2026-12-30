@@ -1,0 +1,661 @@
+{
+ "last_page?": true,
+ "page": 1,
+ "pagination_control": "<div class=\"lj-pagination\"><div class=\"lj-pagination-info\">Displaying <b>all 4</b> jobs</div></div>",
+ "job_request_path": "/jobs/search",
+ "added_params_by_query": null,
+ "offers": [
+  {
+   "id": 19821,
+   "title": "Staff Product Security Engineer",
+   "slug": "staff-product-security-engineer",
+   "dismiss_url": "/jobs/staff-product-security-engineer/dismissal",
+   "country_code": "PT",
+   "company_logo_url": "https://s3.eu-central-1.amazonaws.com/storage.landing.jobs/eywZe2RaA1NDpMnFDZif68an",
+   "company_url": "https://landing.jobs/at/dashlane-pt",
+   "company_slug": "dashlane-pt",
+   "company_name": "Dashlane",
+   "company_id": 8913,
+   "display_company_name": "Dashlane",
+   "display_company_logo_url": "https://s3.eu-central-1.amazonaws.com/storage.landing.jobs/eywZe2RaA1NDpMnFDZif68an",
+   "contract_type": "Permanent",
+   "experience_level": "Senior",
+   "experience_min": 6,
+   "experience_max": 10,
+   "is_new": false,
+   "job_classes": "",
+   "location": "Lisbon, Portugal",
+   "remote": false,
+   "remote_label": "It's required to spend a portion of time at the office. You need to specify office locations and eventual restrictions regarding residency or citizenship.",
+   "global_remote": false,
+   "full_remote": false,
+   "partial_remote": true,
+   "office_locations": [
+    {
+     "city": "Lisbon",
+     "latitude": "38.7222524",
+     "longitude": "-9.1393366",
+     "country_code": "PT",
+     "google_place_id": "ChIJO_PkYRozGQ0R0DaQ5L3rAAQ",
+     "label": "Lisbon, Portugal"
+    }
+   ],
+   "on_multiple_locations?": false,
+   "timezone_tolerance": null,
+   "onsite_job": false,
+   "published_at": "2026-11-03",
+   "industry": "Technology",
+   "company_size": "201 to 500 people",
+   "remote_tooltip": "Hybrid",
+   "skills": [
+    {
+     "name": "Security",
+     "canon_id": 769
+    },
+    {
+     "name": "CI/CD",
+     "canon_id": 62172
+    },
+    {
+     "name": "IAM",
+     "canon_id": 62603
+    }
+   ],
+   "must_have_skills": [
+    {
+     "id": 769,
+     "name": "Security"
+    },
+    {
+     "id": 62603,
+     "name": "IAM"
+    },
+    {
+     "id": 62172,
+     "name": "CI/CD"
+    }
+   ],
+   "other_required_skills": [],
+   "url": "https://landing.jobs/at/dashlane-pt/staff-product-security-engineer",
+   "hiring_bonus": null
+  },
+  {
+   "id": 19832,
+   "title": "Product Owner & Data Scientist",
+   "slug": "product-owner-data-scientist-in-multiple-locations",
+   "dismiss_url": "/jobs/product-owner-data-scientist-in-multiple-locations/dismissal",
+   "country_code": "PT",
+   "company_logo_url": "https://s3.eu-central-1.amazonaws.com/storage.landing.jobs/93i8vnei30sv9lzcncwhlaflyjcz",
+   "company_url": "https://landing.jobs/at/volkswagen-group-digital-solutions-portugal",
+   "company_slug": "volkswagen-group-digital-solutions-portugal",
+   "company_name": "Volkswagen Group Digital Solutions [Portugal]",
+   "company_id": 1798,
+   "display_company_name": "Volkswagen Group Digital Solutions [Portugal]",
+   "display_company_logo_url": "https://s3.eu-central-1.amazonaws.com/storage.landing.jobs/93i8vnei30sv9lzcncwhlaflyjcz",
+   "contract_type": "Permanent",
+   "experience_level": "Senior",
+   "experience_min": 4,
+   "experience_max": 10,
+   "is_new": false,
+   "job_classes": "",
+   "location": "Multiple Locations",
+   "remote": false,
+   "remote_label": "It's required to spend a portion of time at the office. You need to specify office locations and eventual restrictions regarding residency or citizenship.",
+   "global_remote": false,
+   "full_remote": false,
+   "partial_remote": true,
+   "office_locations": [
+    {
+     "city": "Lisbon",
+     "country_code": "PT",
+     "google_place_id": "ChIJO_PkYRozGQ0R0DaQ5L3rAAQ",
+     "label": "Lisbon, Portugal"
+    },
+    {
+     "city": "Porto",
+     "country_code": "PT",
+     "google_place_id": "ChIJwVPhxKtlJA0RvBSxQFbZSKY",
+     "label": "Porto, Portugal"
+    }
+   ],
+   "on_multiple_locations?": true,
+   "timezone_tolerance": null,
+   "onsite_job": false,
+   "published_at": "2026-11-18",
+   "industry": "Technology",
+   "company_size": "501 to 5.000 people",
+   "remote_tooltip": "Hybrid",
+   "skills": [
+    {
+     "name": "Python",
+     "canon_id": 236
+    },
+    {
+     "name": "Scrum",
+     "canon_id": 260
+    },
+    {
+     "name": "SQL",
+     "canon_id": 326
+    },
+    {
+     "name": "Agile",
+     "canon_id": 328
+    },
+    {
+     "name": "Product Management",
+     "canon_id": 339
+    },
+    {
+     "name": "Machine Learning",
+     "canon_id": 1266
+    },
+    {
+     "name": "TensorFlow",
+     "canon_id": 62093
+    },
+    {
+     "name": "Keras",
+     "canon_id": 62322
+    },
+    {
+     "name": "PyTorch",
+     "canon_id": 62354
+    },
+    {
+     "name": "Scikit-learn",
+     "canon_id": 62488
+    },
+    {
+     "name": "SAFe",
+     "canon_id": 62567
+    },
+    {
+     "name": "Generative AI",
+     "canon_id": 62968
+    },
+    {
+     "name": "Data Architecture",
+     "canon_id": 65078
+    }
+   ],
+   "must_have_skills": [
+    {
+     "id": 260,
+     "name": "Scrum"
+    },
+    {
+     "id": 328,
+     "name": "Agile"
+    },
+    {
+     "id": 62567,
+     "name": "SAFe"
+    },
+    {
+     "id": 236,
+     "name": "Python"
+    },
+    {
+     "id": 326,
+     "name": "SQL"
+    },
+    {
+     "id": 1266,
+     "name": "Machine Learning"
+    },
+    {
+     "id": 62093,
+     "name": "TensorFlow"
+    },
+    {
+     "id": 62354,
+     "name": "PyTorch"
+    },
+    {
+     "id": 62322,
+     "name": "Keras"
+    },
+    {
+     "id": 62488,
+     "name": "Scikit-learn"
+    },
+    {
+     "id": 62968,
+     "name": "Generative AI"
+    },
+    {
+     "id": 339,
+     "name": "Product Management"
+    },
+    {
+     "id": 65078,
+     "name": "Data Architecture"
+    }
+   ],
+   "other_required_skills": [],
+   "url": "https://landing.jobs/at/volkswagen-group-digital-solutions-portugal/product-owner-data-scientist-in-multiple-locations",
+   "hiring_bonus": null
+  },
+  {
+   "id": 19874,
+   "title": "Events & Field Marketing Manager",
+   "slug": "events-field-marketing-manager",
+   "dismiss_url": "/jobs/events-field-marketing-manager/dismissal",
+   "country_code": false,
+   "company_logo_url": "https://s3.eu-central-1.amazonaws.com/storage.landing.jobs/4hwvhwmox9wd23p9n6ngowi6cay4",
+   "company_url": "https://landing.jobs/at/damia",
+   "company_slug": "damia",
+   "company_name": "Damia",
+   "company_id": 8288,
+   "display_company_name": "Damia",
+   "display_company_logo_url": "https://s3.eu-central-1.amazonaws.com/storage.landing.jobs/4hwvhwmox9wd23p9n6ngowi6cay4",
+   "contract_type": "Permanent",
+   "experience_level": "Intermediate",
+   "experience_min": 4,
+   "experience_max": 10,
+   "is_new": false,
+   "job_classes": "",
+   "location": null,
+   "remote": true,
+   "remote_label": "Work fully or mostly remotely. Specify your location preferences and timezone requirements.",
+   "global_remote": false,
+   "full_remote": true,
+   "partial_remote": false,
+   "office_locations": [],
+   "on_multiple_locations?": false,
+   "timezone_tolerance": null,
+   "onsite_job": false,
+   "published_at": "2026-12-16",
+   "salary": "€33.000 - €35.000",
+   "industry": "Technology",
+   "company_size": "21 to 50 people",
+   "remote_tooltip": "Remote",
+   "skills": [
+    {
+     "name": "Marketing Strategy",
+     "canon_id": 397
+    },
+    {
+     "name": "Coordinating Events",
+     "canon_id": 4176
+    }
+   ],
+   "must_have_skills": [
+    {
+     "id": 4176,
+     "name": "Coordinating Events"
+    },
+    {
+     "id": 397,
+     "name": "Marketing Strategy"
+    }
+   ],
+   "other_required_skills": [],
+   "url": "https://landing.jobs/at/damia/events-field-marketing-manager",
+   "hiring_bonus": null
+  },
+  {
+   "id": 19890,
+   "title": "Senior Business Analyst",
+   "slug": "senior-business-analyst-in-lisbon-2026-12",
+   "dismiss_url": "/jobs/senior-business-analyst-in-lisbon-2026-12/dismissal",
+   "country_code": "PT",
+   "company_logo_url": "https://s3.eu-central-1.amazonaws.com/storage.landing.jobs/bkenk26d6nfr84rlhuvorp4gkvg3",
+   "company_url": "https://landing.jobs/at/we-are-meta",
+   "company_slug": "we-are-meta",
+   "company_name": "We are META",
+   "company_id": 5265,
+   "display_company_name": "We are META",
+   "display_company_logo_url": "https://s3.eu-central-1.amazonaws.com/storage.landing.jobs/bkenk26d6nfr84rlhuvorp4gkvg3",
+   "contract_type": "Permanent / Contractor",
+   "experience_level": "Senior",
+   "experience_min": 9,
+   "experience_max": 10,
+   "is_new": false,
+   "job_classes": "",
+   "location": "Lisbon, Portugal",
+   "remote": false,
+   "remote_label": "It's required to spend a portion of time at the office. You need to specify office locations and eventual restrictions regarding residency or citizenship.",
+   "global_remote": false,
+   "full_remote": false,
+   "partial_remote": true,
+   "office_locations": [
+    {
+     "city": "Lisbon",
+     "country_code": "PT",
+     "google_place_id": "ChIJO_PkYRozGQ0R0DaQ5L3rAAQ",
+     "label": "Lisbon, Portugal"
+    }
+   ],
+   "on_multiple_locations?": false,
+   "timezone_tolerance": null,
+   "onsite_job": false,
+   "published_at": "2026-12-21",
+   "industry": "Technology",
+   "company_size": "51 to 200 people",
+   "remote_tooltip": "Hybrid",
+   "skills": [
+    {
+     "name": "Scrum",
+     "canon_id": 260
+    },
+    {
+     "name": "SQL",
+     "canon_id": 326
+    },
+    {
+     "name": "User Acceptance Testing",
+     "canon_id": 1192
+    },
+    {
+     "name": "Jira",
+     "canon_id": 3295
+    },
+    {
+     "name": "Microsoft Power BI",
+     "canon_id": 62207
+    },
+    {
+     "name": "SSIS",
+     "canon_id": 62220
+    },
+    {
+     "name": "SQL Server Reporting Services",
+     "canon_id": 62811
+    },
+    {
+     "name": "Xray",
+     "canon_id": 63071
+    },
+    {
+     "name": "SSAS",
+     "canon_id": 65368
+    }
+   ],
+   "must_have_skills": [
+    {
+     "id": 326,
+     "name": "SQL"
+    },
+    {
+     "id": 62220,
+     "name": "SSIS"
+    },
+    {
+     "id": 65368,
+     "name": "SSAS"
+    },
+    {
+     "id": 62811,
+     "name": "SQL Server Reporting Services"
+    },
+    {
+     "id": 62207,
+     "name": "Microsoft Power BI"
+    }
+   ],
+   "other_required_skills": [
+    {
+     "id": 260,
+     "name": "Scrum"
+    },
+    {
+     "id": 3295,
+     "name": "Jira"
+    },
+    {
+     "id": 63071,
+     "name": "Xray"
+    },
+    {
+     "id": 1192,
+     "name": "User Acceptance Testing"
+    }
+   ],
+   "url": "https://landing.jobs/at/we-are-meta/senior-business-analyst-in-lisbon-2026-12",
+   "hiring_bonus": null
+  }
+ ],
+ "criteria": "4 results",
+ "seo_header": {
+  "title": "Product Jobs",
+  "description": "Browse the latest Product developer jobs and tech roles across Europe. Find Product engineer opportunities, contractor gigs, and remote positions from leading tech companies hiring junior, mid, and senior talent.",
+  "positions": null,
+  "related_searches": [
+   {
+    "text": "Remote Product Jobs",
+    "url": "/jobs/for/product/remote"
+   },
+   {
+    "text": "Product Contractor Jobs",
+    "url": "/jobs/for/product/contractor"
+   },
+   {
+    "text": "Product Jobs in Lisbon",
+    "url": "/jobs/in/lisbon/for/product"
+   }
+  ]
+ },
+ "top_categories": [
+  {
+   "label": "Product/Project Management",
+   "count": 2,
+   "id": "c_8",
+   "value": "product-project-management",
+   "name": "category[]",
+   "checked": false
+  },
+  {
+   "label": "Data",
+   "count": 1,
+   "id": "c_6",
+   "value": "data-scientist",
+   "name": "category[]",
+   "checked": false
+  },
+  {
+   "label": "Security",
+   "count": 1,
+   "id": "c_24",
+   "value": "computer-network-security",
+   "name": "category[]",
+   "checked": false
+  }
+ ],
+ "other_categories": [],
+ "experience_filters": [
+  {
+   "label": "Intermediate",
+   "label_hint": "3 to 5 years",
+   "count": 1,
+   "id": "ex_2",
+   "value": "intermediate",
+   "name": "experience[]",
+   "checked": false
+  },
+  {
+   "label": "Senior",
+   "label_hint": "more than 6 years",
+   "count": 3,
+   "id": "ex_3",
+   "value": "senior",
+   "name": "experience[]",
+   "checked": false
+  }
+ ],
+ "location_type_filters": [
+  {
+   "label": "Remote",
+   "count": 1,
+   "id": "gr",
+   "value": "remote",
+   "name": "work_model[]",
+   "help_text": "This position allows working remotely. Location and timezone restrictions may apply.",
+   "checked": null
+  },
+  {
+   "label": "Hybrid",
+   "count": 3,
+   "id": "pr",
+   "value": "hybrid",
+   "name": "work_model[]",
+   "help_text": "This position requires spending some time at the office.",
+   "checked": null
+  },
+  {
+   "label": "Onsite",
+   "count": 0,
+   "id": "o",
+   "value": "onsite",
+   "name": "work_model[]",
+   "help_text": "This position requires working from an office.",
+   "checked": null
+  }
+ ],
+ "radius_filters": [
+  {
+   "label": "Within 50 km",
+   "count": null,
+   "id": "lr_50",
+   "value": 50,
+   "name": "radius"
+  },
+  {
+   "label": "Within 20 km",
+   "count": null,
+   "id": "lr_20",
+   "value": 20,
+   "name": "radius"
+  },
+  {
+   "label": "Exact location",
+   "count": null,
+   "id": "lr_0",
+   "value": 0,
+   "name": "radius"
+  }
+ ],
+ "contract_type_filters": [
+  {
+   "label": "Permanent",
+   "count": 4,
+   "id": "pe",
+   "value": "permanent",
+   "name": "contract[]",
+   "checked": null
+  },
+  {
+   "label": "Contractor",
+   "count": 1,
+   "id": "con",
+   "value": "contractor",
+   "name": "contract[]",
+   "checked": null
+  }
+ ],
+ "project_duration_filters": [
+  {
+   "title": "Duration of the project:",
+   "label": "up to 6 months",
+   "count": 0,
+   "id": "pdutsm",
+   "value": "up-to-6-months",
+   "name": "project_duration[]"
+  },
+  {
+   "title": null,
+   "label": "more than 6 months",
+   "count": 1,
+   "id": "pdmtsm",
+   "value": "more-than-6-months",
+   "name": "project_duration[]"
+  }
+ ],
+ "visa_filters": [],
+ "publish_date_filters": [
+  {
+   "label": "Anytime",
+   "count": 4,
+   "id": "pd_any",
+   "value": null,
+   "name": "posted"
+  },
+  {
+   "label": "Last 7 days",
+   "count": 1,
+   "id": "pd_7",
+   "value": 7,
+   "name": "posted"
+  },
+  {
+   "label": "Last 15 days",
+   "count": 2,
+   "id": "pd_15",
+   "value": 15,
+   "name": "posted"
+  },
+  {
+   "label": "Last 30 days",
+   "count": 2,
+   "id": "pd_30",
+   "value": 30,
+   "name": "posted"
+  },
+  {
+   "label": "Last 60 days",
+   "count": 4,
+   "id": "pd_60",
+   "value": 60,
+   "name": "posted"
+  }
+ ],
+ "language_filters": [
+  {
+   "label": "English",
+   "count": 4,
+   "id": "pl_en",
+   "value": "en",
+   "name": "language[]"
+  },
+  {
+   "label": "French",
+   "count": 1,
+   "id": "pl_fr",
+   "value": "fr",
+   "name": "language[]"
+  }
+ ],
+ "other_filters": [
+  {
+   "label": "Only show direct employers",
+   "id": "t_st",
+   "value": true,
+   "name": "direct_employers"
+  }
+ ],
+ "criteria_elements": [
+  {
+   "key": "query",
+   "label": "Keyword: product",
+   "value": null
+  }
+ ],
+ "show_dismiss_modal": null,
+ "this_is_a_search": true,
+ "profile_completed": null,
+ "suggestion_relevant_url": "/suggestion-feedback/relevant",
+ "suggestion_nonrelevant_url": "/suggestion-feedback/nonrelevant",
+ "user_class": "NilClass",
+ "profile_path": "/profile",
+ "has_subscription_search": null,
+ "bonus_offers": [],
+ "max_hiring_bonus": null,
+ "interests": {
+  "interesting_jobs": [],
+  "skills": null,
+  "experience_level": null,
+  "country_codes": null,
+  "sid": null
+ }
+}

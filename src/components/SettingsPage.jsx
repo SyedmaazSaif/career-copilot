@@ -18,6 +18,8 @@ const SOURCE_LABELS = {
   hiringcafe: "Hiring.cafe",
   wellfound: "Wellfound",
   mustakbil: "Mustakbil (Pakistan)",
+  landingjobs: "Landing.jobs (Portugal)",
+  ictcareer: "ICTCareer (Switzerland)",
 };
 
 const ARRANGEMENTS = [

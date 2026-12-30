@@ -138,6 +138,7 @@ class JobOut(ORMModel):
     title: str
     company: str
     location: str
+    city: str = ""
     country: str = ""
     url: str
     company_url: str | None = None
@@ -152,6 +153,8 @@ class JobOut(ORMModel):
     work_type: str
     employment_type: str
     eligibility: str = "Unclear"
+    visa_sponsorship: bool = False
+    relocation: bool = False
     category: str = "unclassified"
     score: int
     score_reason: dict

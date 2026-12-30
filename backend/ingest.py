@@ -235,7 +235,8 @@ def ingest_jobs(db: Session, scraped: list[dict], profile: dict) -> tuple[int, i
         title, company = _split_company(title, company)
         title = clean_title(title)
         location = raw.get("location", "") or "Remote"
-        country = derive_country(location)
+        country = derive_country(location) or (raw.get("country") or "").strip()
+        city = (raw.get("city") or "").strip()
 
         if company.lower() in blocked_companies:
             continue
@@ -285,6 +286,8 @@ def ingest_jobs(db: Session, scraped: list[dict], profile: dict) -> tuple[int, i
             match.sightings = (match.sightings or 1) + 1
             if not match.country:
                 match.country = country
+            if not match.city and city:
+                match.city = city
             if match.stage == "Closed" and match.closed_reason.startswith("not seen"):
                 match.stage = "Sourced"
                 match.closed_at = None
@@ -307,7 +310,10 @@ def ingest_jobs(db: Session, scraped: list[dict], profile: dict) -> tuple[int, i
             title=title,
             company=company,
             location=location,
+            city=city,
             country=country,
+            visa_sponsorship=bool(raw.get("visa_sponsorship")),
+            relocation=bool(raw.get("relocation")),
             url=url,
             description=description,
             requirements=extract_requirements(description),
