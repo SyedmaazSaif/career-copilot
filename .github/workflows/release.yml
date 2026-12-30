@@ -3,6 +3,7 @@ name: Release
 # On every v* tag: rebuild the installer zips and publish them as a GitHub
 # Release, so downloads are counted as release assets.
 on:
+  workflow_dispatch:
   push:
     tags:
       - "v*"
