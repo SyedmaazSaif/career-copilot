@@ -51,6 +51,9 @@ BOARD_NAMES = {
     "mustakbil": "Mustakbil",
     "landingjobs": "Landing.jobs",
     "ictcareer": "ICTCareer",
+    "newjobtech": "NewJob.tech",
+    "itjobs": "ITJobs.pt",
+    "duunitori": "Duunitori",
 }
 
 

@@ -28,7 +28,13 @@ else:
 
 from .regional_scrapers import fetch_mustakbil, is_pakistan_location  # noqa: E402
 from .aggregators import fetch_hackernews, fetch_muse  # noqa: E402
-from .eu_portals import fetch_ictcareer, fetch_landingjobs  # noqa: E402
+from .eu_portals import (
+    fetch_duunitori,
+    fetch_ictcareer,
+    fetch_itjobs,
+    fetch_landingjobs,
+    fetch_newjob,
+)  # noqa: E402
 from .http_client import is_blocked_error  # noqa: E402
 
 # Remote-only boards. They carry no on-site listings at all, so a location is
@@ -48,6 +54,9 @@ QUERY_SOURCES: list[tuple[str, Callable]] = [
     # on-site/hybrid jobs the way a remote-only board naturally does.
     ("landingjobs", fetch_landingjobs),
     ("ictcareer", fetch_ictcareer),
+    ("newjobtech", fetch_newjob),
+    ("itjobs", fetch_itjobs),
+    ("duunitori", fetch_duunitori),
 ]
 
 # Boards that filter by location natively. Called as fn(query, location), once

@@ -20,6 +20,9 @@ const SOURCE_LABELS = {
   mustakbil: "Mustakbil (Pakistan)",
   landingjobs: "Landing.jobs (Portugal)",
   ictcareer: "ICTCareer (Switzerland)",
+  newjobtech: "NewJob.tech",
+  itjobs: "ITJobs.pt (Portugal)",
+  duunitori: "Duunitori (Finland)",
 };
 
 const ARRANGEMENTS = [

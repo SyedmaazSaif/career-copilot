@@ -21,9 +21,10 @@ import json
 import re
 import sys
 import time
+import xml.etree.ElementTree as ET
 
 from .countries import derive_country
-from .http_client import get_text
+from .http_client import get_json, get_text
 from .language_filter import should_drop
 from .textutil import clean_description
 
@@ -420,3 +421,291 @@ def fetch_ictcareer(q: str) -> list[dict]:
     except Exception as exc:
         print(f"  [ictcareer] '{q}' failed: {exc}", file=sys.stderr)
     return results
+
+
+# ---- NewJob.tech (startup jobs, global) ----
+
+NEWJOB_BASE = "https://newjob.tech"
+NEWJOB_MAX_DETAILS = 6  # detail pages fetched per query (politeness cap)
+_JSON_LD = re.compile(
+    r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', re.S,
+)
+
+# ISO country codes newjob.tech carries in JobPosting.address.addressCountry.
+_NEWJOB_COUNTRY_BY_CODE = {
+    "US": "United States", "MX": "Mexico", "CA": "Canada",
+    "GB": "United Kingdom", "UK": "United Kingdom", "DE": "Germany",
+    "FR": "France", "NL": "Netherlands", "ES": "Spain", "IT": "Italy",
+    "PT": "Portugal", "SE": "Sweden", "FI": "Finland", "DK": "Denmark",
+    "NO": "Norway", "IE": "Ireland", "CH": "Switzerland", "AT": "Austria",
+    "BE": "Belgium", "PL": "Poland", "CZ": "Czech Republic", "LU": "Luxembourg",
+}
+
+
+def _jsonld_blocks(html: str) -> list[dict]:
+    """Every JSON-LD object embedded in a page, best effort."""
+    out: list[dict] = []
+    for raw in _JSON_LD.findall(html or ""):
+        try:
+            data = json.loads(raw)
+        except (ValueError, TypeError):
+            continue
+        if isinstance(data, dict):
+            out.append(data)
+    return out
+
+
+def _newjob_slug(q: str) -> str:
+    """Map a query term to a newjob.tech /jobs/<slug> category page."""
+    return re.sub(r"[^a-z0-9]+", "-", (q or "").lower()).strip("-")
+
+
+def extract_newjob_itemlist(html: str) -> dict | None:
+    """Pull the JSON-LD ItemList out of a newjob.tech /jobs/<slug> page."""
+    for block in _jsonld_blocks(html):
+        t = block.get("@type")
+        if t == "ItemList" or (isinstance(t, list) and "ItemList" in t):
+            return block
+    return None
+
+
+def parse_newjob_jobs(payload: dict | None) -> list[dict]:
+    """Map a newjob.tech ItemList to standard job dicts (title + url only).
+
+    The list page embeds only title + detail url; company/location/description
+    live on each /j/<slug> page, which the caller enriches."""
+    if not payload:
+        return []
+    out: list[dict] = []
+    for item in payload.get("itemListElement") or []:
+        if not isinstance(item, dict):
+            continue
+        title = (item.get("name") or "").strip()
+        url = (item.get("url") or "").strip()
+        if not title or not url:
+            continue
+        out.append({"source": "newjobtech", "title": title, "url": url})
+    return out
+
+
+def parse_newjob_detail(detail: dict | None) -> dict | None:
+    """Map a newjob.tech JobPosting to an enrichment dict."""
+    if not detail:
+        return None
+    org = detail.get("hiringOrganization") or {}
+    company = (org.get("name") or "").strip() or (
+        (detail.get("identifier") or {}).get("name") or ""
+    ).strip()
+    address = (detail.get("jobLocation") or {}).get("address") or {}
+    locality = (address.get("addressLocality") or "").strip()
+    code = (address.get("addressCountry") or "").upper()
+    default_country = _NEWJOB_COUNTRY_BY_CODE.get(code, "")
+    city, country = parse_city_country(locality, default_country)
+    return {
+        "description": clean_description(detail.get("description") or ""),
+        "company": company,
+        "location": locality,
+        "posted": (detail.get("datePosted") or "").strip(),
+        "employment_type": (detail.get("employmentType") or "").strip(),
+        "city": city,
+        "country": country,
+    }
+
+
+def fetch_newjob(q: str) -> list[dict]:
+    """NewJob.tech (startup jobs). One category page, then a few detail pages."""
+    results: list[dict] = []
+    slug = _newjob_slug(q)
+    try:
+        html = get_text(f"{NEWJOB_BASE}/jobs/{slug}")
+        if not html:
+            return []
+        jobs = parse_newjob_jobs(extract_newjob_itemlist(html))
+        for job in jobs[:NEWJOB_MAX_DETAILS]:
+            detail_html = get_text(job["url"])
+            detail = None
+            if detail_html:
+                posting = next(
+                    (b for b in _jsonld_blocks(detail_html)
+                     if b.get("@type") == "JobPosting"),
+                    None,
+                )
+                detail = parse_newjob_detail(posting)
+            title = job["title"]
+            description = (detail or {}).get("description", "")
+            company = (detail or {}).get("company", "")
+            location = (detail or {}).get("location", "")
+            emp = (detail or {}).get("employment_type", "")
+            if emp and emp not in ("FULL_TIME", "full_time"):
+                description = f"{description} Employment type: {emp}.".strip()
+            blob = f"{title} {description}"
+            if should_drop(blob):
+                continue
+            results.append({
+                "source": "newjobtech",
+                "title": title,
+                "company": company,
+                "location": location or "Remote",
+                "url": job["url"],
+                "description": description[:6000],
+                "posted": (detail or {}).get("posted", ""),
+                "tags": [],
+                "city": (detail or {}).get("city", ""),
+                "country": (detail or {}).get("country", ""),
+                "visa_sponsorship": detect_visa_sponsorship(blob),
+                "relocation": detect_relocation(blob),
+            })
+            time.sleep(0.3)
+    except Exception as exc:
+        print(f"  [newjobtech] '{q}' failed: {exc}", file=sys.stderr)
+    return results
+
+
+# ---- ITJobs.pt (Portugal) ----
+
+ITJOBS_FEED = "https://feeds.itjobs.pt/feed/emprego"
+
+_ITJOBS_WORK_MODELS = {
+    "remoto": "Fully remote position.",
+    "híbrido": "Hybrid position.",
+    "hibrido": "Hybrid position.",
+    "presencial": "On-site position.",
+}
+
+
+def _rss_text(item, tag: str) -> str:
+    child = item.find(tag)
+    return (child.text or "").strip() if child is not None else ""
+
+
+def _itjobs_fields(description: str) -> dict[str, str]:
+    """Split ITJobs' <description> ("Campo: valor<br/>…") into a dict."""
+    fields: dict[str, str] = {}
+    for part in re.split(r"<br\s*/?>", description or ""):
+        part = part.strip()
+        if not part or ":" not in part:
+            continue
+        key, _, value = part.partition(":")
+        fields[key.strip().lower()] = value.strip()
+    return fields
+
+
+def _itjobs_work_hint(model: str) -> str:
+    return _ITJOBS_WORK_MODELS.get((model or "").strip().lower(), "")
+
+
+def parse_itjobs_feed(xml_text: str) -> list[dict]:
+    """Map the ITJobs.pt RSS feed to standard job dicts."""
+    out: list[dict] = []
+    try:
+        root = ET.fromstring(xml_text)
+    except (ET.ParseError, ValueError):
+        return out
+    for item in root.iter("item"):
+        title = _rss_text(item, "title")
+        link = _rss_text(item, "link")
+        if not title or not link:
+            continue
+        fields = _itjobs_fields(_rss_text(item, "description"))
+        company = fields.get("empresa", "")
+        location = fields.get("localidade", "")
+        if location.lower() == "n/d":
+            location = ""  # "n/d" means not disclosed, not a city
+        city, country = parse_city_country(location, default_country="Portugal")
+
+        work = _itjobs_work_hint(fields.get("modelo de trabalho", ""))
+        tipo = fields.get("tipo", "")
+        contract = fields.get("contrato", "")
+        salary = fields.get("salário anual", "")
+        parts = [
+            work,
+            f"Employment type: {tipo}." if tipo and tipo.lower() != "n/d" else "",
+            f"Contract: {contract}." if contract and contract.lower() != "n/d" else "",
+            f"Salary: {salary}." if salary and salary.lower() != "n/d" else "",
+            "Listed on ITJobs.pt.",
+        ]
+        description = " ".join(p for p in parts if p)
+        blob = f"{title} {description}"
+        out.append({
+            "source": "itjobs",
+            "title": title,
+            "company": company,
+            "location": location,
+            "url": link,
+            "description": description,
+            "posted": _rss_text(item, "pubDate"),
+            "tags": [],
+            "city": city,
+            "country": country,
+            "visa_sponsorship": detect_visa_sponsorship(blob),
+            "relocation": detect_relocation(blob),
+        })
+    return out
+
+
+def fetch_itjobs(q: str) -> list[dict]:
+    """ITJobs.pt (Portugal). One page of the latest-jobs RSS feed.
+
+    The feed is a single latest-jobs channel (its search param is ignored), so
+    `q` does not narrow it; the language filter keeps only English postings."""
+    try:
+        xml_text = get_text(ITJOBS_FEED)
+        if not xml_text:
+            return []
+        jobs = parse_itjobs_feed(xml_text)
+        return [j for j in jobs if not should_drop(f"{j['title']} {j['description']}")]
+    except Exception as exc:
+        print(f"  [itjobs] '{q}' failed: {exc}", file=sys.stderr)
+        return []
+
+
+# ---- Duunitori (Finland) ----
+
+DUUNITORI_API = "https://duunitori.fi/api/v1/jobentries"
+
+
+def parse_duunitori_entries(payload: dict | None) -> list[dict]:
+    """Map a Duunitori /api/v1/jobentries response to standard job dicts."""
+    if not payload:
+        return []
+    out: list[dict] = []
+    for entry in payload.get("results") or []:
+        if not isinstance(entry, dict):
+            continue
+        title = (entry.get("heading") or "").strip()
+        slug = (entry.get("slug") or "").strip()
+        if not title or not slug:
+            continue
+        location = (entry.get("municipality_name") or "").strip()
+        city, country = parse_city_country(location, default_country="Finland")
+        description = clean_description(entry.get("descr") or "")
+        blob = f"{title} {description}"
+        out.append({
+            "source": "duunitori",
+            "title": title,
+            "company": (entry.get("company_name") or "").strip(),
+            "location": location,
+            "url": f"https://duunitori.fi/tyopaikat/{slug}",
+            "description": description,
+            "posted": (entry.get("date_posted") or "").strip(),
+            "tags": [],
+            "city": city,
+            "country": country,
+            "visa_sponsorship": detect_visa_sponsorship(blob),
+            "relocation": detect_relocation(blob),
+        })
+    return out
+
+
+def fetch_duunitori(q: str) -> list[dict]:
+    """Duunitori (Finland). One page of the public jobentries API per term."""
+    try:
+        payload = get_json(DUUNITORI_API, params={"search": q})
+        if not isinstance(payload, dict):
+            return []
+        jobs = parse_duunitori_entries(payload)
+        # Finnish-dominant board: the language filter keeps only English posts.
+        return [j for j in jobs if not should_drop(f"{j['title']} {j['description']}")]
+    except Exception as exc:
+        print(f"  [duunitori] '{q}' failed: {exc}", file=sys.stderr)
+        return []

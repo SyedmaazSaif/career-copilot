@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>ITJobs - Anúncios de emprego</title>
+    <link>https://www.itjobs.pt/feed/emprego</link>
+    <description></description>
+    <pubDate>Tue, 29 Dec 2026 16:25:08 +0000</pubDate>
+    <managingEditor>itjobs@itjobs.pt (ITJobs)</managingEditor>
+    <language>pt</language>
+    <image>
+      <url>https://static.itjobs.pt/images/logo.png</url>
+      <title>ITJobs - Anúncios de emprego</title>
+      <link>https://www.itjobs.pt/feed/emprego</link>
+      <width>144</width>
+      <height>60</height>
+    </image>
+    <item>
+      <title><![CDATA[IT Project Manager]]></title>
+      <link>https://www.itjobs.pt/oferta/520550/estamos-a-recrutar-it-project-manager</link>
+      <description><![CDATA[Função: IT Project Manager<br />
+Empresa: Anturio<br />
+Tipo: Full-time<br />
+Contrato: Contrato sem termo<br />
+Localidade: Lisboa<br />
+Modelo de trabalho: Presencial<br />
+Salário anual: n/d]]></description>
+      <guid isPermaLink="false">https://www.itjobs.pt/oferta/520550/estamos-a-recrutar-it-project-manager</guid>
+      <pubDate>Tue, 29 Dec 2026 16:25:08 +0000</pubDate>
+    </item><item>
+      <title><![CDATA[IT Project Manager]]></title>
+      <link>https://www.itjobs.pt/oferta/520541/it-project-manager</link>
+      <description><![CDATA[Função: IT Project Manager<br />
+Empresa: Mind Source<br />
+Tipo: Full-time<br />
+Contrato: n/d<br />
+Localidade: Lisboa<br />
+Modelo de trabalho: Híbrido<br />
+Salário anual: n/d]]></description>
+      <guid isPermaLink="false">https://www.itjobs.pt/oferta/520541/it-project-manager</guid>
+      <pubDate>Tue, 29 Dec 2026 13:52:06 +0000</pubDate>
+    </item><item>
+      <title><![CDATA[SAP TM Developer]]></title>
+      <link>https://www.itjobs.pt/oferta/520505/sap-tm-developer</link>
+      <description><![CDATA[Função: SAP TM Developer<br />
+Empresa: Integer Consulting<br />
+Tipo: Full-time<br />
+Contrato: n/d<br />
+Localidade: n/d<br />
+Modelo de trabalho: Remoto<br />
+Salário anual: n/d]]></description>
+      <guid isPermaLink="false">https://www.itjobs.pt/oferta/520505/sap-tm-developer</guid>
+      <pubDate>Tue, 29 Dec 2026 13:52:01 +0000</pubDate>
+    </item><item>
+      <title><![CDATA[IT Risk Analyst]]></title>
+      <link>https://www.itjobs.pt/oferta/520527/it-risk-analyst</link>
+      <description><![CDATA[Função: IT Risk Analyst<br />
+Empresa: agap2IT<br />
+Tipo: Full-time<br />
+Contrato: Contrato sem termo<br />
+Localidade: Lisboa<br />
+Modelo de trabalho: Presencial<br />
+Salário anual: n/d]]></description>
+      <guid isPermaLink="false">https://www.itjobs.pt/oferta/520527/it-risk-analyst</guid>
+      <pubDate>Tue, 29 Dec 2026 13:51:56 +0000</pubDate>
+    </item><item>
+      <title><![CDATA[PHP Developer]]></title>
+      <link>https://www.itjobs.pt/oferta/520477/php-developer</link>
+      <description><![CDATA[Função: PHP Developer<br />
+Empresa: KCS IT<br />
+Tipo: Full-time<br />
+Contrato: n/d<br />
+Localidade: Braga<br />
+Modelo de trabalho: Remoto<br />
+Salário anual: n/d]]></description>
+      <guid isPermaLink="false">https://www.itjobs.pt/oferta/520477/php-developer</guid>
+      <pubDate>Tue, 29 Dec 2026 13:51:51 +0000</pubDate>
+    </item></channel>
+</rss>

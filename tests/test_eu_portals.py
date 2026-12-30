@@ -12,11 +12,19 @@ from backend.eu_portals import (
     detect_relocation,
     detect_visa_sponsorship,
     extract_landing_json,
+    extract_newjob_itemlist,
     extract_next_data,
+    fetch_duunitori,
+    fetch_itjobs,
+    fetch_newjob,
     parse_city_country,
+    parse_duunitori_entries,
     parse_ictcareer_detail,
     parse_ictcareer_jobs,
+    parse_itjobs_feed,
     parse_landing_offers,
+    parse_newjob_detail,
+    parse_newjob_jobs,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -177,6 +185,128 @@ class ICTCareerParseTests(unittest.TestCase):
         self.assertEqual(_ictcareer_employment_hint("80 - 100%"), "Part-time position.")
         self.assertEqual(_ictcareer_employment_hint("100%"), "Full-time position.")
         self.assertEqual(_ictcareer_employment_hint(""), "")
+
+
+# ---------------------------------------------------------------------------
+# NewJob.tech
+# ---------------------------------------------------------------------------
+
+class NewJobTechTests(unittest.TestCase):
+    def setUp(self):
+        self.html = (FIXTURES / "newjobtech_list.html").read_text(encoding="utf-8")
+
+    def test_extracts_itemlist(self):
+        itemlist = extract_newjob_itemlist(self.html)
+        self.assertIsNotNone(itemlist)
+        self.assertEqual(itemlist["@type"], "ItemList")
+        self.assertEqual(len(itemlist["itemListElement"]), 3)
+
+    def test_parses_list(self):
+        jobs = parse_newjob_jobs(extract_newjob_itemlist(self.html))
+        self.assertEqual(len(jobs), 3)
+        for j in jobs:
+            self.assertEqual(j["source"], "newjobtech")
+            self.assertTrue(j["title"])
+            self.assertTrue(j["url"].startswith("https://newjob.tech/j/"))
+
+    def test_parses_detail(self):
+        detail = parse_newjob_detail({
+            "@type": "JobPosting",
+            "title": "Software QA Analyst",
+            "description": "We are looking for a QA Analyst.",
+            "datePosted": "2026-11-19T08:01:12",
+            "employmentType": "FULL_TIME",
+            "hiringOrganization": {"@type": "Organization", "name": "Verifone"},
+            "jobLocation": {"@type": "Place", "address": {
+                "@type": "PostalAddress",
+                "addressLocality": "Seattle",
+                "addressCountry": "US",
+            }},
+        })
+        self.assertEqual(detail["company"], "Verifone")
+        self.assertEqual(detail["country"], "United States")
+        self.assertEqual(detail["city"], "Seattle")
+        self.assertTrue(detail["description"])
+
+
+# ---------------------------------------------------------------------------
+# ITJobs.pt
+# ---------------------------------------------------------------------------
+
+class ITJobsTests(unittest.TestCase):
+    def setUp(self):
+        self.xml = (FIXTURES / "itjobs_feed.xml").read_text(encoding="utf-8")
+
+    def test_parses_feed(self):
+        jobs = parse_itjobs_feed(self.xml)
+        self.assertEqual(len(jobs), 5)
+        cities = set()
+        for j in jobs:
+            self.assertEqual(j["source"], "itjobs")
+            self.assertTrue(j["title"])
+            self.assertTrue(j["url"].startswith("https://www.itjobs.pt/oferta/"))
+            self.assertEqual(j["country"], "Portugal")
+            cities.add(j["city"])
+        self.assertIn("Lisboa", cities)
+        self.assertIn("Braga", cities)
+
+    def test_work_type_hints(self):
+        descs = [j["description"].lower() for j in parse_itjobs_feed(self.xml)]
+        self.assertTrue(any("remote" in d for d in descs), descs)
+        self.assertTrue(any("hybrid" in d for d in descs), descs)
+        self.assertTrue(any("on-site" in d for d in descs), descs)
+
+    def test_no_portuguese_labels_leak_into_description(self):
+        for j in parse_itjobs_feed(self.xml):
+            self.assertNotIn("Função", j["description"])
+            self.assertNotIn("Localidade", j["description"])
+            self.assertNotIn("Modelo", j["description"])
+
+
+# ---------------------------------------------------------------------------
+# Duunitori
+# ---------------------------------------------------------------------------
+
+class DuunitoriTests(unittest.TestCase):
+    def setUp(self):
+        self.payload = json.loads(
+            (FIXTURES / "duunitori_jobentries.json").read_text(encoding="utf-8")
+        )
+
+    def test_parses_entries(self):
+        jobs = parse_duunitori_entries(self.payload)
+        self.assertEqual(len(jobs), 5)
+        for j in jobs:
+            self.assertEqual(j["source"], "duunitori")
+            self.assertTrue(j["title"])
+            self.assertTrue(j["company"])
+            self.assertTrue(j["url"].startswith("https://duunitori.fi/tyopaikat/"))
+            self.assertEqual(j["country"], "Finland")
+            self.assertTrue(j["city"])
+
+    def test_fetch_drops_non_english(self):
+        # The fixture mixes English and Finnish postings; the language filter
+        # must drop the Finnish ones and keep the English ones.
+        with patch("backend.eu_portals.get_json", return_value=self.payload):
+            jobs = fetch_duunitori("python")
+        self.assertGreater(len(jobs), 0)
+        self.assertLess(len(jobs), 5)  # Finnish entries dropped
+        titles = [j["title"] for j in jobs]
+        self.assertIn("Measurement Support Team Leader", titles)
+        self.assertNotIn("Data- ja analytiikkakehittäjä", titles)
+
+
+# ---------------------------------------------------------------------------
+# Fetch fail-soft
+# ---------------------------------------------------------------------------
+
+class FetchFailSoftTests(unittest.TestCase):
+    def test_http_error_returns_empty(self):
+        with patch("backend.eu_portals.get_text", return_value=None), \
+                patch("backend.eu_portals.get_json", return_value=None):
+            self.assertEqual(fetch_newjob("python"), [])
+            self.assertEqual(fetch_itjobs("python"), [])
+            self.assertEqual(fetch_duunitori("python"), [])
 
 
 if __name__ == "__main__":
