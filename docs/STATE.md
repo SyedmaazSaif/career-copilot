@@ -1,5 +1,13 @@
 # STATE
 
+- **30 Dec 2026 — EU portals added/skipped (branch `feature/eu-portals`, not merged).**
+  Five EU portals added as adapters in `backend/eu_portals.py` (Landing.jobs,
+  ICTCareer, newjob.tech, ITJobs.pt, Duunitori) with city/country,
+  visa-sponsorship and relocation "mentioned" flags plus a heuristic language
+  filter. The other probed EU portals were skipped; the reasons are in
+  docs/eu-portals-probe.md. Jobs page now shows city/country per job and
+  visa/relocation filters. 269 unit tests pass.
+
 - **29 Dec 2026 — project moved** from `~/Desktop/My Computer/Projects/job-hunter` to `~/Projects/career-copilot` (plain `mv`) so launchd can read it (macOS TCC blocks ~/Desktop). Auto-push plist re-pointed via `Enable auto-push.command`; old plist backed up as `.plist.bak`.
 
 Living state for the next run. Overwrite, never append. No run history — the

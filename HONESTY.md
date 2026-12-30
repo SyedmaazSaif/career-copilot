@@ -1,20 +1,18 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
-- **EU job portals (Landing.jobs + ICTCareer).** Two of the ~25 portals on the
-  EU brief allow polite automated access without a login wall or Cloudflare
-  challenge (every other one is recorded as skipped in docs/STATE.md with the
-  exact reason). New adapters `backend/eu_portals.py` parse each board's
-  server-rendered JSON — Landing.jobs `<script id="initial-search-results">`
-  and ICTCareer `__NEXT_DATA__` plus a few per-job detail pages. They tag every
-  job with city, country, and visa-sponsorship / relocation "mentioned" flags
-  (never a guarantee), and a pure heuristic language filter
+- **EU job portals (Landing.jobs, ICTCareer, newjob.tech, ITJobs.pt, Duunitori).**
+  Five of the ~25 portals on the EU brief allow polite automated access without
+  a login wall or Cloudflare challenge (every other one is recorded as skipped
+  in docs/eu-portals-probe.md with the exact reason). New adapters
+  `backend/eu_portals.py` parse each board's server-rendered JSON. They tag
+  every job with city, country, and visa-sponsorship / relocation "mentioned"
+  flags (never a guarantee), and a pure heuristic language filter
   (`backend/language_filter.py`) drops postings that require a non-English
-  language or are written in one. Verified by 30 new tests against saved real
-  samples in `tests/fixtures/` (no network in tests), the full suite (260 pass)
-  and `npm run build`. Live smoke (CLI): `fetch_landingjobs("product")` → 4
-  jobs, `fetch_ictcareer("product")` → 1 English job (the German/French
-  postings were dropped by the language filter).
+  language or are written in one. Verified by 269 unit tests against saved real
+  samples in `tests/fixtures/` (no network in tests) and `npm run build`. Live
+  smoke (CLI): Duunitori 20 → 8 after the language filter, ITJobs.pt 30,
+  newjob.tech 6, Landing.jobs 16, ICTCareer 0 for "python".
 - **T12 desktop alert for new strong matches.** The "which jobs" decision is
   a pure function (`backend/notifications.select_new_strong_matches`) locked by
   10 unit tests (threshold boundary, new-vs-old, weak-vs-strong, never
@@ -306,6 +304,12 @@
   weighting, dedup and the auto-growing registry are unit-tested.
 
 ## Partial / unproven
+- **EU portals GUI + language filter.** The visa/relocation badges, the country
+  shown per job, and the visa/relocation filters are in the Jobs page but no
+  GUI click-through was done here (needs Maaz to open the app). The language
+  filter is a heuristic (keyword/script detection), not a language model, so
+  some non-English postings may slip through and some English ones may be
+  dropped.
 - **T12 desktop alert (native notification + click-to-open + Settings toggle)**
   — the selection logic is unit-tested, and the backend endpoints/Electron
   polling/syntax all pass checks, but no GUI launch was done here. The native

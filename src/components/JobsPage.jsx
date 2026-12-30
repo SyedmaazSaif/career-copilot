@@ -36,6 +36,17 @@ function jobCountry(job) {
   return job.country || countryOf(job.location);
 }
 
+// "City, Country" for the job row: location usually names the country already,
+// so append the stored country only when the text doesn't already include it.
+function jobCityCountry(job) {
+  const loc = job.location || "";
+  const country = job.country || "";
+  if (country && !loc.toLowerCase().includes(country.toLowerCase())) {
+    return loc ? `${loc}, ${country}` : country;
+  }
+  return loc;
+}
+
 // "$120k", "$120k–$150k", or null when unknown.
 function fmtSalary(job) {
   const lo = job.salary_min;
@@ -635,7 +646,7 @@ export default function JobsPage({ onGoToProfile }) {
               {job.is_new && !stale && tab !== "applied" && <span className="new-pill">New</span>}
             </span>
             <span className="jx-row-sub">
-              {[job.company || job.source, job.location].filter(Boolean).join(" · ")}
+              {[job.company || job.source, jobCityCountry(job)].filter(Boolean).join(" · ")}
             </span>
           </span>
           <span className="jx-row-meta">

@@ -58,9 +58,10 @@ irm https://github.com/SyedmaazSaif/career-copilot/releases/latest/download/inst
 ## What it does
 
 **Jobs**
-- Scans 10 free job boards (Remotive, We Work Remotely, Himalayas, RemoteOK,
-  Arbeitnow, LinkedIn, Hiring.cafe, Wellfound, Remote.co, Mustakbil) on demand
-  and daily.
+- Scans 15 free job boards (Remotive, We Work Remotely, Himalayas, RemoteOK,
+  Arbeitnow, LinkedIn, Hiring.cafe, Wellfound, Remote.co, Mustakbil, plus EU
+  portals Landing.jobs, ICTCareer, newjob.tech, ITJobs.pt, Duunitori) on demand
+  and daily. Skipped portals are listed in docs/eu-portals-probe.md.
 - Add your own sources too: any RSS feed, a Greenhouse or Lever company board, or
   a single job by pasting its URL.
 - **Real location search.** Boards that filter by location natively (LinkedIn,
