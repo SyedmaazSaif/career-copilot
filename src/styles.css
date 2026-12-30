@@ -1976,6 +1976,28 @@ body.dragging-cursor * {
 .elig-unclear {
   color: var(--slate-muted);
 }
+
+/* Visa sponsorship / relocation mentioned badges (EU portals) */
+.badge-visa,
+.badge-relo {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 1px 6px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.badge-visa {
+  color: #1d7a50;
+  background: #e3f5ec;
+  border: 1px solid rgba(29, 122, 80, 0.3);
+}
+.badge-relo {
+  color: var(--petrol);
+  background: var(--petrol-tint);
+  border: 1px solid rgba(109, 79, 214, 0.3);
+}
 .cell-emp {
   font-size: 10.5px;
   color: var(--slate-muted);

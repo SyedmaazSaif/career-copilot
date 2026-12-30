@@ -1,6 +1,20 @@
 # HONESTY.md
 
 ## Tested and working (ran locally, saw the result)
+- **EU job portals (Landing.jobs + ICTCareer).** Two of the ~25 portals on the
+  EU brief allow polite automated access without a login wall or Cloudflare
+  challenge (every other one is recorded as skipped in docs/STATE.md with the
+  exact reason). New adapters `backend/eu_portals.py` parse each board's
+  server-rendered JSON — Landing.jobs `<script id="initial-search-results">`
+  and ICTCareer `__NEXT_DATA__` plus a few per-job detail pages. They tag every
+  job with city, country, and visa-sponsorship / relocation "mentioned" flags
+  (never a guarantee), and a pure heuristic language filter
+  (`backend/language_filter.py`) drops postings that require a non-English
+  language or are written in one. Verified by 30 new tests against saved real
+  samples in `tests/fixtures/` (no network in tests), the full suite (260 pass)
+  and `npm run build`. Live smoke (CLI): `fetch_landingjobs("product")` → 4
+  jobs, `fetch_ictcareer("product")` → 1 English job (the German/French
+  postings were dropped by the language filter).
 - **T12 desktop alert for new strong matches.** The "which jobs" decision is
   a pure function (`backend/notifications.select_new_strong_matches`) locked by
   10 unit tests (threshold boundary, new-vs-old, weak-vs-strong, never

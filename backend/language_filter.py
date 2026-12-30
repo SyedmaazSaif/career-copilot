@@ -29,14 +29,12 @@ _NICE_TO_HAVE = (
     "is welcome", "is a definite plus", "is not required", "is not mandatory",
     "not required", "not mandatory", "optional", "good to have", "is a preference",
     "preferred but not required", "is beneficial", "would be beneficial",
-    "is an added advantage", "knowledge of english is", "english is the working language",
+    "is an added advantage", "english is the working language",
     "working language is english",
 )
 
 # Non-English languages this filter can recognise, with the common requirement
-# phrasings in English and in the language itself. The word boundary keeps
-# "german" from matching inside "germany" is avoided by checking the word
-# itself; "german" as a language is matched, "germany" the country is not.
+# phrasings in English and in the language itself.
 _LANGUAGES = {
     "german": ("german", "deutsch", "deutschkenntnisse", "allemand"),
     "french": ("french", "français", "francais", "französisch", "franzoesisch"),
@@ -50,20 +48,22 @@ _LANGUAGES = {
     "portuguese": ("portuguese", "português", "portugues", "portugiesisch"),
 }
 
-# Build one big alternation of language words.
+# Build one big alternation of language words, longest first.
 _LANG_ALT = "|".join(
     sorted({w for words in _LANGUAGES.values() for w in words}, key=len, reverse=True)
 )
 
-# Requirement phrases. "fluent <lang>", "<lang> C1/C2", "must speak <lang>",
-# "<lang> required", "native <lang> speaker", "<lang>-speaking", etc.
+# Requirement phrases: "fluent <lang>", "<lang> C1/C2", "must speak <lang>",
+# "<lang> required", "native <lang> speaker", "<lang>-speaking", and so on.
 _REQUIRE = re.compile(
-    rf"(?:fluent|fließend|fliessend|maîtrise|maitrise|courant|flytende|flytande|"
-    rf"vloeiend|sujuva|fluent in)\s+(?:{_LANG_ALT})"
-    rf"|(?:{_LANG_ALT})\s+(?:c1|c2|b2|b1|a1|a2|level\s+c1|level\s+c2|kenntnisse\s+erforderlich|"
-    rf"kenntnisse|required|mandatory|is a must|must|native|fließend|fliessend|"
-    rf"courant|vereist|erforderlich|obligatoire|nativo|nativa)\b"
-    rf"|must\s+(?:speak|be fluent in|have)\s+(?:{_LANG_ALT})"
+    rf"(?:fluent|fluency\s+in|fließend|fliessend|maîtrise|maitrise|courant|"
+    rf"flytende|flytande|vloeiend|sujuva)\s+(?:{_LANG_ALT})"
+    rf"|(?:maîtrise|maitrise)\s+(?:du|de\s+la|de\s+l'|de\s+l|d'|de)\s*(?:{_LANG_ALT})"
+    rf"|(?:{_LANG_ALT})\s+(?:c1|c2|b2|b1|a1|a2|level\s+c1|level\s+c2|"
+    rf"kenntnisse\s+erforderlich|kenntnisse|required|mandatory|is\s+a\s+must|"
+    rf"native|fließend|fliessend|courant|vereist|erforderlich|obligatoire|"
+    rf"nativo|nativa|exigé|exigee|exige|requis)\b"
+    rf"|must\s+(?:speak|be\s+fluent\s+in|have)\s+(?:{_LANG_ALT})"
     rf"|native\s+(?:{_LANG_ALT})\s+speaker"
     rf"|(?:{_LANG_ALT})-speaking"
     rf"|(?:{_LANG_ALT})\s+is\s+required"
@@ -71,16 +71,17 @@ _REQUIRE = re.compile(
     re.I,
 )
 
-# English function words. A posting with essentially none of these is not
-# written in English.
+# English function words that do NOT exist as function words in the European
+# languages this filter guards against. Words that double as loanwords in
+# German/French/Dutch ("Team", "Job", "in", "on") are deliberately left out, so
+# a non-English posting full of borrowed nouns is not mistaken for English.
 _ENGLISH_STOP = {
-    "the", "a", "an", "and", "or", "but", "you", "your", "we", "our", "they",
-    "their", "is", "are", "was", "were", "be", "been", "to", "of", "in", "for",
-    "with", "on", "at", "as", "by", "from", "this", "that", "these", "those",
-    "it", "its", "will", "would", "can", "could", "should", "have", "has",
-    "had", "do", "does", "did", "not", "no", "if", "about", "into", "also",
-    "role", "team", "work", "job", "jobs", "experience", "skills", "position",
-    "company", "apply", "we're", "you'll", "you're", "our", "new", "with",
+    "the", "and", "or", "but", "you", "your", "we", "our", "they",
+    "their", "is", "are", "were", "be", "been", "to", "of",
+    "with", "this", "that", "these", "those", "its", "will", "would",
+    "can", "could", "should", "have", "has", "had", "do", "does", "did",
+    "not", "if", "about", "into", "we're", "you'll", "you're", "we'll",
+    "it's", "there", "here",
 }
 
 # Non-English function words (German/French/Dutch/Norwegian/Swedish/Italian/
@@ -92,15 +93,14 @@ _NON_ENGLISH_FUNC = {
     "sind", "wird", "werden", "als", "auf", "bei", "zur", "zum", "im", "am",
     "le", "la", "les", "et", "des", "une", "un", "du", "de", "en", "au",
     "aux", "dans", "pour", "avec", "sur", "pas", "qui", "que", "est", "sont",
-    "het", "een", "van", "en", "op", "voor", "met", "aan", "bij", "naar",
-    "til", "og", "eller", "for", "som", "det", "den", "de", "er", "på", "med",
-    "att", "är", "och", "som", "ett", "för", "av", "om", "inte",
-    "il", "lo", "la", "i", "gli", "le", "un", "una", "di", "del", "della",
-    "per", "con", "che", "non", "è", "sono", "una",
-    "el", "los", "las", "unos", "unas", "y", "o", "para", "por", "que",
-    "uma", "um", "não", "nao", "para", "que", "em", "com", "se", "não",
+    "het", "een", "van", "op", "voor", "met", "aan", "bij", "naar",
+    "til", "og", "eller", "som", "det", "er", "på", "med",
+    "att", "är", "och", "ett", "för", "av", "om", "inte",
+    "il", "lo", "la", "i", "gli", "le", "di", "del", "della",
+    "per", "con", "che", "non", "è", "sono",
+    "el", "los", "las", "unos", "unas", "y", "o", "para", "por",
+    "uma", "um", "não", "nao", "que", "em", "com", "se",
     "ja", "on", "tai", "että", "se", "sen", "kanssa", "ei",
-    "och", "att", "en", "ett", "för", "av", "med", "som", "på", "om",
 }
 
 _WORD = re.compile(r"[a-zà-ÿ]+")
@@ -136,7 +136,11 @@ def is_non_english_text(text: str | None) -> bool:
         return False
     english = sum(1 for w in words if w in _ENGLISH_STOP)
     foreign = sum(1 for w in words if w in _NON_ENGLISH_FUNC)
-    return foreign >= 2 and english <= 1
+    # At least a handful of non-English function words, and they must clearly
+    # outnumber English ones. The ratio tolerates the English borrowings that
+    # pepper real German/French tech postings ("Dynamics 365", "University of
+    # Zurich", "Service Manager") without mistaking them for English prose.
+    return foreign >= 4 and english <= foreign
 
 
 def should_drop(text: str | None) -> bool:

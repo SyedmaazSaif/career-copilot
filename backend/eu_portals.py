@@ -53,9 +53,10 @@ VISA_NEGATION = (
     "no visa sponsorship", "no sponsorship", "not provide sponsorship",
     "not offering sponsorship", "without sponsorship", "unable to sponsor",
     "cannot sponsor", "can't sponsor", "will not sponsor", "does not sponsor",
-    "does not offer sponsorship", "no work permit", "kein visum",
-    "keine sponsoring", "pas de visa", "pas de parrainage", "geen visum",
-    "geen werkvergunning", "no work visa",
+    "does not offer sponsorship", "do not offer sponsorship", "not offer sponsorship",
+    "cannot offer sponsorship", "won't offer sponsorship", "no work permit",
+    "kein visum", "keine sponsoring", "pas de visa", "pas de parrainage",
+    "geen visum", "geen werkvergunning", "no work visa",
 )
 
 # Phrases that mean the employer mentions a relocation package / assistance.
